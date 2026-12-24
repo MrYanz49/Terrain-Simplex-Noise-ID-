@@ -1,0 +1,519 @@
+<!doctype html>
+<html lang="id">
+
+<head>
+  <meta charset="utf-8">
+  <title>Simulator Terrain Simplex-CCT</title>
+  <style>
+    :root {
+      --bg: #f2f5f7;
+      --pn: #fff;
+      --ink: #17222b;
+      --mut: #5b6b78;
+      --ln: #d3dce3;
+      --ac: #1f6f8b;
+      --acx: #fff;
+      --code: #eaf0f4;
+      box-sizing: border-box;
+      padding-top: env(safe-area-inset-top, 0px);
+      padding-bottom: env(safe-area-inset-bottom, 0px)
+    }
+
+    @media(prefers-color-scheme:dark) {
+      :root:not([data-theme="light"]) {
+        --bg: #10161b;
+        --pn: #182027;
+        --ink: #e6edf2;
+        --mut: #93a4b1;
+        --ln: #2a3640;
+        --ac: #5bb4d1;
+        --acx: #0b1318;
+        --code: #0f161b
+      }
+    }
+
+    :root[data-theme="dark"] {
+      --bg: #10161b;
+      --pn: #182027;
+      --ink: #e6edf2;
+      --mut: #93a4b1;
+      --ln: #2a3640;
+      --ac: #5bb4d1;
+      --acx: #0b1318;
+      --code: #0f161b
+    }
+
+    html {
+      scroll-padding-top: env(safe-area-inset-top, 0px)
+    }
+
+    *,
+    *:before,
+    *:after {
+      box-sizing: inherit
+    }
+
+    body {
+      margin: 0;
+      background: var(--bg);
+      color: var(--ink);
+      font: 14px/1.45 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif
+    }
+
+    header {
+      display: flex;
+      gap: 12px;
+      align-items: baseline;
+      flex-wrap: wrap;
+      padding: 12px 16px;
+      border-bottom: 1px solid var(--ln)
+    }
+
+    h1 {
+      font-size: 17px;
+      margin: 0;
+      font-weight: 650
+    }
+
+    header span {
+      color: var(--mut);
+      font-size: 12.5px
+    }
+
+    main {
+      display: grid;
+      grid-template-columns: 330px 1fr;
+      gap: 14px;
+      padding: 14px;
+      max-width: 1500px;
+      margin: auto
+    }
+
+    @media(max-width:860px) {
+      main {
+        grid-template-columns: 1fr
+      }
+    }
+
+    .pn {
+      background: var(--pn);
+      border: 1px solid var(--ln);
+      border-radius: 8px;
+      padding: 12px
+    }
+
+    aside .pn {
+      margin-bottom: 12px
+    }
+
+    h2 {
+      font-size: 12px;
+      letter-spacing: .06em;
+      text-transform: uppercase;
+      color: var(--mut);
+      margin: 0 0 8px;
+      font-weight: 600
+    }
+
+    label {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+      margin: 5px 0;
+      color: var(--ink)
+    }
+
+    input,
+    select,
+    button,
+    textarea {
+      font: inherit;
+      color: var(--ink);
+      background: var(--bg);
+      border: 1px solid var(--ln);
+      border-radius: 5px;
+      padding: 4px 6px
+    }
+
+    input[type=number] {
+      width: 84px
+    }
+
+    input[type=range] {
+      flex: 1;
+      padding: 0
+    }
+
+    input[type=checkbox] {
+      width: auto
+    }
+
+    button {
+      cursor: pointer;
+      background: var(--pn)
+    }
+
+    button:hover {
+      border-color: var(--ac)
+    }
+
+    button.pr {
+      background: var(--ac);
+      color: var(--acx);
+      border-color: var(--ac)
+    }
+
+    .row {
+      display: flex;
+      gap: 6px;
+      flex-wrap: wrap;
+      margin: 6px 0
+    }
+
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 12.5px
+    }
+
+    td,
+    th {
+      padding: 2px 3px;
+      text-align: left
+    }
+
+    th {
+      color: var(--mut);
+      font-weight: 500
+    }
+
+    td input[type=number] {
+      width: 62px
+    }
+
+    td select {
+      width: 62px
+    }
+
+    .tabs {
+      display: flex;
+      gap: 4px;
+      margin-bottom: 8px;
+      flex-wrap: wrap
+    }
+
+    .tabs button[aria-selected=true] {
+      background: var(--ac);
+      color: var(--acx);
+      border-color: var(--ac)
+    }
+
+    #st {
+      color: var(--mut);
+      font-size: 12.5px;
+      margin: 6px 0
+    }
+
+    .cv {
+      position: relative;
+      width: 100%;
+      max-width: 760px;
+      margin: auto
+    }
+
+    #c2 {
+      width: 100%;
+      image-rendering: pixelated;
+      display: block;
+      border: 1px solid var(--ln);
+      border-radius: 4px
+    }
+
+    #c3 {
+      width: 100%;
+      height: min(70vh, 620px);
+      display: block;
+      border: 1px solid var(--ln);
+      border-radius: 4px;
+      background: var(--code);
+      touch-action: none;
+      cursor: grab
+    }
+
+    #tip {
+      position: absolute;
+      pointer-events: none;
+      background: var(--pn);
+      border: 1px solid var(--ln);
+      padding: 2px 6px;
+      border-radius: 4px;
+      font-size: 12px;
+      display: none;
+      white-space: nowrap
+    }
+
+    .cm {
+      margin: 8px 0;
+      border: 1px solid var(--ln);
+      border-radius: 6px;
+      overflow: hidden
+    }
+
+    .cm div {
+      padding: 3px 8px;
+      background: var(--code);
+      font-size: 12px;
+      color: var(--mut);
+      display: flex;
+      justify-content: space-between;
+      gap: 8px
+    }
+
+    .cm pre {
+      margin: 0;
+      padding: 6px 8px;
+      white-space: pre-wrap;
+      word-break: break-all;
+      font: 11.5px/1.4 ui-monospace, Menlo, Consolas, monospace;
+      max-height: 150px;
+      overflow: auto
+    }
+
+    .hide {
+      display: none
+    }
+
+    small {
+      color: var(--mut)
+    }
+  </style>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+</head>
+
+<body>
+  <header>
+    <h1>Simulator Terrain Simplex-CCT</h1><span>Model yang sama dengan rantai perintah /execute yang diuji di mesin.
+      Hasil di game nyata belum diuji.</span>
+  </header>
+  <main>
+    <aside>
+      <div class="pn">
+        <h2>Template medan</h2><select id="tpl" style="width:100%">
+          <option value="">Pilih template…</option>
+          <option value="dataran">Dataran</option>
+          <option value="perbukitan">Perbukitan</option>
+          <option value="pegunungan">Pegunungan</option>
+          <option value="benua">Benua dan pantai</option>
+          <option value="pulau">Pulau-pulau</option>
+          <option value="kepulauan">Kepulauan kecil</option>
+          <option value="lautan">Lautan dalam</option>
+        </select><small id="tpn">Template mengatur oktaf, amplitudo, tinggi dasar, dan permukaan laut (62).</small>
+      </div>
+      <div class="pn">
+        <h2>Area</h2>
+        <label>Jumlah chunk per sisi<input type="range" id="nch" min="2" max="32" value="12"><b id="nchv">12</b></label>
+        <label>Chunk awal X / Z<span><input type="number" id="ox" value="0"> <input type="number" id="oz"
+              value="0"></span></label>
+        <label>Tinggi dasar (fill)<input type="number" id="base" value="70"></label>
+      </div>
+      <div class="pn">
+        <h2>Hash</h2>
+        <label>Seed global<input type="number" id="seed" value="0" min="0" max="1000000"></label>
+        <small>Seed &lt; 1.000.000. Di atas itu presisi float32 hash rusak.</small>
+      </div>
+      <div class="pn">
+        <h2>Oktaf</h2>
+        <table>
+          <thead>
+            <tr>
+              <th></th>
+              <th>Sel</th>
+              <th>Amp</th>
+              <th>Cermin</th>
+              <th>Seed+</th>
+              <th></th>
+            </tr>
+          </thead>
+          <tbody id="oct"></tbody>
+        </table>
+        <div class="row"><button id="add">+ oktaf</button><button data-p="1">1 oktaf sel 32</button><button data-p="3"
+            class="pr">Natural 3 oktaf</button></div>
+        <h2 style="margin-top:10px">Generator amplitudo</h2>
+        <label>Persistensi r<input type="range" id="pr" min="0.4" max="0.9" step="0.01" value="0.65"><b
+            id="prv">0,65</b></label>
+        <label>Amp sel 32<input type="number" id="a32" value="53.4" step="1"></label>
+        <div class="row"><button id="gen">Terapkan ke semua oktaf</button></div>
+        <small>A = amp32 · (sel/32)^log2(1/r). Sel 128 belum diuji penuh di mesin.</small>
+      </div>
+      <div class="pn">
+        <h2>Tampilan</h2>
+        <label>Permukaan laut (Y)<input type="number" id="sea" value="62"></label>
+        <label>Bayangan lereng<input type="range" id="shd" min="0" max="2" step="0.1" value="1"></label>
+        <label>Garis chunk<input type="checkbox" id="gc" checked></label>
+        <label>Garis sel oktaf #<input type="number" id="gcell" value="0" min="0" max="6" style="width:50px"></label>
+        <label>Perintah air laut<input type="checkbox" id="wat" checked></label><small>3D selalu skala asli 1:1 (1 blok
+          = 1 satuan).</small>
+      </div>
+    </aside>
+    <section class="pn">
+      <div class="tabs" role="tablist"><button data-t="d2" aria-selected="true">Peta 2D</button><button data-t="d3"
+          aria-selected="false">3D</button><button data-t="cm" aria-selected="false">Perintah</button></div>
+      <div id="st"></div>
+      <div id="d2" class="cv"><canvas id="c2"></canvas>
+        <div id="tip"></div>
+      </div>
+      <div id="d3" class="hide"><canvas id="c3"></canvas><small>Seret: putar. Roda atau cubit: zoom.</small></div>
+      <div id="cm" class="hide">
+        <div class="row"><button id="cp" class="pr">Salin semua</button><span id="cs" style="color:var(--mut)"></span>
+        </div><small>Persiapan: struktur “point” (stand a,b,c,d), dua stand tag nxs (yaw 0 dan 180), satu stand tag O di
+          0 0 0 (ticking area).</small>
+        <div id="cl"></div>
+      </div>
+    </section>
+  </main>
+  <script>
+    const TPL = ["/structure load point ~~1~", "/execute positioned as @e[type=fishing_hook] positioned as @p in nether positioned ~-1 0~-1 positioned ~23388608~~23388608 positioned ~-23388608~~-23388608 facing -1.0 1048576 -1.0 positioned 0.0 0 0.0 positioned ^^^-{SN} positioned ~-1 0~-1 positioned ~23388608~~23388608 positioned ~-23388608~~-23388608 facing -1.0 {SN} -1.0 positioned 0.5 0 0.5 positioned ^^^-1048576 align xz in overworld run tp @e[tag=point] ~ 0 ~", "/execute as @e[tag=point] at @s positioned ^{H}^^{H} facing 1024 65536 1024 positioned 1.0 1.0 1.0 positioned ^^{n0}^{n1} align xyz positioned ^^-{n0}^-{n1} facing 0.5 0.5 0.5 positioned 1.0 1.0 1.0 positioned ^{n2}^{n3}^{n4} align xyz positioned ^-{n2}^-{n3}^-{n4} facing 0.5 0.5 0.5 positioned 1.0 1.0 1.0 positioned ^{n5}^{n6}^{n7} align xyz positioned ^-{n5}^-{n6}^-{n7} facing 0.5 0.5 0.5 positioned as @s positioned ^^^3 rotated ~180~ positioned ^^^3 run tp @s ~~~~ -45", "/execute positioned as @e[type=fishing_hook] positioned as @p in nether positioned ~-1~~-1 positioned ~23388608~~23388608 positioned ~-23388608~~-23388608 in overworld as @e[name=a,tag=point] positioned ~8 0~4104 facing entity @s feet rotated 180~ positioned ^^^4096 rotated as @e[tag=nxs] positioned ^^^4 rotated as @e[tag=nxs] positioned ^^^2 rotated as @e[tag=nxs] positioned ^^^1 rotated as @e[tag=nxs] positioned ^^^0.5 rotated as @e[tag=nxs] positioned ^4^^ rotated as @e[tag=nxs] positioned ^2^^ rotated as @e[tag=nxs] positioned ^1^^ rotated as @e[tag=nxs] positioned ^0.5^-{Q}^ facing entity @s feet run summon xp_orb ~ 0~~~90", "/execute as @e unless entity @s[type=!xp_orb,tag=!point,type=!fishing_hook] run kill @s"];
+    const $ = id => document.getElementById(id), f = Math.fround, DG = Math.PI / 180, G2 = (3 - Math.sqrt(3)) / 6, LAM = 1 / Math.sqrt(3);
+    /* ---------- hash (port float32 dari perintah [3]) ---------- */
+    function theta(cx, cz, seed) {
+      let P = [f(cx), 0, f(cz)], ry = 0, rx = 0;
+      const face = (x, y, z) => {const dx = x - P[0], dy = y - P[1], dz = z - P[2], h = Math.hypot(dx, dz); ry = f(h < 1e-12 ? -90 : Math.atan2(dz, dx) / DG - 90); rx = f(-Math.atan2(dy, h) / DG)};
+      const set = (x, y, z) => {P = [f(x), f(y), f(z)]};
+      const loc = (l, u, w) => {const a = ry * DG, b = rx * DG, L = [Math.cos(a), 0, Math.sin(a)], U = [-Math.sin(b) * Math.sin(a), Math.cos(b), Math.sin(b) * Math.cos(a)], F = [-Math.cos(b) * Math.sin(a), -Math.sin(b), Math.cos(b) * Math.cos(a)]; P = P.map((v, i) => f(v + l * L[i] + u * U[i] + w * F[i]))};
+      const alg = () => {P = P.map(v => f(Math.floor(v)))};
+      const n = [40009, 40277, 40231, 10331, 10111, 10091, 40087, 10343].map(v => v + seed);
+      face(1024, 65536, 1024); set(1, 1, 1); loc(0, n[0], n[1]); alg(); loc(0, -n[0], -n[1]); face(.5, .5, .5);
+      set(1, 1, 1); loc(n[2], n[3], n[4]); alg(); loc(-n[2], -n[3], -n[4]); face(.5, .5, .5);
+      set(1, 1, 1); loc(n[5], n[6], n[7]); alg(); loc(-n[5], -n[6], -n[7]); face(.5, .5, .5);
+      return f(ry + 180)
+    }
+    /* ---------- oktaf ---------- */
+    const PRE = {3: [[64, 82.14, 0, 0], [32, 53.39, 101, 1], [16, 34.71, 202, 0]], 1: [[32, 75, 0, 0]]};
+    function row(o) {
+      const tr = document.createElement('tr'); tr.innerHTML = `<td><input type=checkbox class=on ${o.on === false ? '' : 'checked'}></td><td><select class=cell>${[16, 32, 64, 128].map(c => `<option ${c == o.cell ? 'selected' : ''}>${c}</option>`).join('')}</select></td><td><input type=number class=amp step=1 value="${o.A}"></td><td><input type=checkbox class=mir ${o.m ? 'checked' : ''}></td><td><input type=number class=sd value="${o.s}" step=1></td><td><button class=rm>×</button></td>`;
+      tr.querySelector('.rm').onclick = () => {tr.remove(); upd()}; $('oct').appendChild(tr)
+    }
+    function setPre(k) {$('oct').innerHTML = ''; PRE[k].forEach(([c, A, s, m]) => row({cell: c, A, s, m})); upd()}
+    function octs() {return [...$('oct').children].map(t => ({on: t.querySelector('.on').checked, cell: +t.querySelector('.cell').value, A: +t.querySelector('.amp').value, m: t.querySelector('.mir').checked, s: +t.querySelector('.sd').value}))}
+    /* ---------- model ---------- */
+    let H, n, stats, OC;
+    function compute() {
+      const N = +$('nch').value; n = N * 16; const ox = +$('ox').value * 16, oz = +$('oz').value * 16, base = +$('base').value, gs = +$('seed').value;
+      H = new Float32Array(n * n).fill(base); OC = octs().filter(o => o.on);
+      for (const o of OC) {
+        const c = o.cell, i0 = Math.floor(ox / c) - 1, j0 = Math.floor(oz / c) - 1, w = Math.floor((ox + n) / c) - i0 + 3, h = Math.floor((oz + n) / c) - j0 + 3, gx = new Float32Array(w * h), gz = new Float32Array(w * h);
+        for (let j = 0; j < h; j++)for (let i = 0; i < w; i++) {const t = theta((i + i0) * c, (j + j0) * c, gs + o.s) * DG; gx[j * w + i] = -Math.sin(t); gz[j * w + i] = Math.cos(t)}
+        for (let z = 0; z < n; z++)for (let x = 0; x < n; x++) {
+          const xs = (ox + x + .5) / c, zs = (oz + z + .5) / c, i = Math.floor(xs), j = Math.floor(zs); let s = 0;
+          for (let di = 0; di < 2; di++)for (let dj = 0; dj < 2; dj++) {
+            const a = xs - i - di, b = zs - j - dj; let dx, dz;
+            if (!o.m) {const q = (a + b) * G2; dx = a - q; dz = b - q} else {const q = (a - b) * G2; dx = a - q; dz = b + q}
+            const t = 1 - 2 * (dx * dx + dz * dz); if (t > 0) {const k = (j + dj - j0) * w + (i + di - i0), t2 = t * t; s += t2 * t2 * (gx[k] * dx + gz[k] * dz)}
+          }
+          H[z * n + x] += o.A * s
+        }
+      }
+      let mn = 1e9, mx = -1e9, sm = 0, sq = 0; for (let k = 0; k < H.length; k++) {const v = Math.floor(H[k]); H[k] = v; if (v < mn) mn = v; if (v > mx) mx = v; sm += v; sq += v * v}
+      const mean = sm / H.length; stats = {mn, mx, sd: Math.sqrt(sq / H.length - mean * mean)};
+      $('st').textContent = `${N}×${N} chunk (${n}×${n} blok) · tinggi ${mn}…${mx} · simpangan baku ${stats.sd.toFixed(2)} · ${OC.length} oktaf`
+    }
+    /* ---------- warna & 2D ---------- */
+    function col(h, sea) {
+      const t = h - sea, sp = Math.max(8, stats.mx - sea); if (t < 0) {const u = Math.max(0, 1 + t / Math.max(8, sea - stats.mn)); return [30 + 60 * u, 90 + 80 * u, 150 + 80 * u]}
+      const u = Math.min(1, t / sp); const S = [[0, [96, 160, 82]], [.35, [170, 170, 96]], [.65, [130, 100, 76]], [1, [245, 245, 245]]];
+      for (let k = 1; k < 4; k++)if (u <= S[k][0]) {const a = S[k - 1], b = S[k], r = (u - a[0]) / (b[0] - a[0]); return a[1].map((v, i) => v + (b[1][i] - v) * r)} return S[3][1]
+    }
+    function shade(x, z) {const g = (a, b) => H[Math.min(n - 1, Math.max(0, b)) * n + Math.min(n - 1, Math.max(0, a))]; return ((g(x - 1, z) - g(x + 1, z)) + (g(x, z - 1) - g(x, z + 1))) * .5}
+    function d2() {
+      const sea = +$('sea').value, sh = +$('shd').value, S = Math.max(1, Math.floor(760 / n)), off = document.createElement('canvas'); off.width = off.height = n; const cx = off.getContext('2d'), im = cx.createImageData(n, n);
+      for (let z = 0; z < n; z++)for (let x = 0; x < n; x++) {const c = col(H[z * n + x], sea), l = Math.max(.45, Math.min(1.5, 1 + shade(x, z) * .12 * sh)), k = (z * n + x) * 4; im.data[k] = c[0] * l; im.data[k + 1] = c[1] * l; im.data[k + 2] = c[2] * l; im.data[k + 3] = 255}
+      cx.putImageData(im, 0, 0); const cv = $('c2'); cv.width = cv.height = n * S; const g = cv.getContext('2d'); g.imageSmoothingEnabled = false; g.drawImage(off, 0, 0, n * S, n * S);
+      const line = (step, st) => {g.strokeStyle = st; g.lineWidth = 1; g.beginPath(); const o = [+$('ox').value * 16, +$('oz').value * 16]; for (let a = Math.ceil(o[0] / step) * step; a < o[0] + n; a += step) {const p = (a - o[0]) * S + .5; g.moveTo(p, 0); g.lineTo(p, n * S)} for (let a = Math.ceil(o[1] / step) * step; a < o[1] + n; a += step) {const p = (a - o[1]) * S + .5; g.moveTo(0, p); g.lineTo(n * S, p)} g.stroke()};
+      if ($('gc').checked) line(16, 'rgba(0,0,0,.18)'); const gi = +$('gcell').value; if (gi > 0 && OC[gi - 1]) line(OC[gi - 1].cell, 'rgba(255,60,60,.8)')
+    }
+    $('c2').onmousemove = e => {const r = e.target.getBoundingClientRect(), x = Math.floor((e.clientX - r.left) / r.width * n), z = Math.floor((e.clientY - r.top) / r.height * n); if (x < 0 || z < 0 || x >= n || z >= n) return; const t = $('tip'); t.style.display = 'block'; t.style.left = (e.clientX - r.left + 12) + 'px'; t.style.top = (e.clientY - r.top + 12) + 'px'; t.textContent = `x ${+$('ox').value * 16 + x}, z ${+$('oz').value * 16 + z}, y ${H[z * n + x]}`};
+    $('c2').onmouseleave = () => $('tip').style.display = 'none';
+    /* ---------- 3D ---------- */
+    let R, SC, CAM, MESH, WAT, LH, LD, LN, az = .8, el = .7, dist = 300, ready = false;
+    function init3() {
+      const cv = $('c3'); R = new THREE.WebGLRenderer({canvas: cv, antialias: true}); SC = new THREE.Scene(); CAM = new THREE.PerspectiveCamera(50, 1, 1, 5000);
+      LH = new THREE.HemisphereLight(0xffffff, 0x445566, .75); LD = new THREE.DirectionalLight(0xffffff, .8); LD.position.set(-1, 2, 1); SC.add(LH, LD);
+      let dr = false, lx, ly, pd = 0; cv.onpointerdown = e => {dr = true; lx = e.clientX; ly = e.clientY; cv.setPointerCapture(e.pointerId)}; cv.onpointerup = () => dr = false;
+      cv.onpointermove = e => {if (!dr) return; az -= (e.clientX - lx) * .008; el = Math.max(.08, Math.min(1.5, el + (e.clientY - ly) * .008)); lx = e.clientX; ly = e.clientY; draw3()};
+      cv.onwheel = e => {e.preventDefault(); dist *= e.deltaY > 0 ? 1.1 : .9; draw3()};
+      cv.addEventListener('touchmove', e => {if (e.touches.length == 2) {const d = Math.hypot(e.touches[0].clientX - e.touches[1].clientX, e.touches[0].clientY - e.touches[1].clientY); if (pd) dist *= pd / d; pd = d; draw3()} }, {passive: true}); cv.addEventListener('touchend', () => pd = 0); ready = true
+    }
+    function build3() {
+      if (!ready) init3(); const sea = +$('sea').value, ex = 1, st = Math.max(1, Math.ceil(n / 256)), m = Math.floor((n - 1) / st) + 1, pos = new Float32Array(m * m * 3), cl = new Float32Array(m * m * 3), idx = [];
+      for (let j = 0; j < m; j++)for (let i = 0; i < m; i++) {const x = i * st, z = j * st, h = H[z * n + x], k = (j * m + i) * 3, c = col(h, sea); pos[k] = x - n / 2; pos[k + 1] = (h - sea) * ex; pos[k + 2] = z - n / 2; cl[k] = c[0] / 255; cl[k + 1] = c[1] / 255; cl[k + 2] = c[2] / 255}
+      for (let j = 0; j < m - 1; j++)for (let i = 0; i < m - 1; i++) {const a = j * m + i; idx.push(a, a + m, a + 1, a + 1, a + m, a + m + 1)}
+      const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(pos, 3)); g.setAttribute('color', new THREE.BufferAttribute(cl, 3)); g.setIndex(idx); g.computeVertexNormals();
+      if (MESH) {SC.remove(MESH); MESH.geometry.dispose()} MESH = new THREE.Mesh(g, new THREE.MeshLambertMaterial({vertexColors: true})); SC.add(MESH);
+      if (WAT) SC.remove(WAT); WAT = new THREE.Mesh(new THREE.PlaneGeometry(n, n), new THREE.MeshBasicMaterial({color: 0x2c6fa8, transparent: true, opacity: .55})); WAT.rotation.x = -Math.PI / 2; WAT.position.y = 0; SC.add(WAT); lines3(sea); dist = Math.max(dist, n * 1.1); draw3()
+    }
+    function lines3(sea) {
+      if (LN) {SC.remove(LN); LN.geometry.dispose(); LN = null} const P = [], C = [], o = [+$('ox').value * 16, +$('oz').value * 16];
+      const seg = (step, c) => {
+        for (let w = Math.ceil(o[0] / step) * step; w < o[0] + n; w += step) {const x = w - o[0]; for (let z = 0; z < n - 1; z++) {P.push(x - n / 2, H[z * n + x] - sea + .3, z - n / 2, x - n / 2, H[(z + 1) * n + x] - sea + .3, z + 1 - n / 2); C.push(...c, ...c)} }
+        for (let w = Math.ceil(o[1] / step) * step; w < o[1] + n; w += step) {const z = w - o[1]; for (let x = 0; x < n - 1; x++) {P.push(x - n / 2, H[z * n + x] - sea + .3, z - n / 2, x + 1 - n / 2, H[z * n + x + 1] - sea + .3, z - n / 2); C.push(...c, ...c)} }
+      };
+      if ($('gc').checked) seg(16, [0, 0, 0]); const gi = +$('gcell').value; if (gi > 0 && OC[gi - 1]) seg(OC[gi - 1].cell, [1, .2, .2]); if (!P.length) return;
+      const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(new Float32Array(P), 3)); g.setAttribute('color', new THREE.BufferAttribute(new Float32Array(C), 3));
+      LN = new THREE.LineSegments(g, new THREE.LineBasicMaterial({vertexColors: true, transparent: true, opacity: .45})); SC.add(LN)
+    }
+    function draw3() {
+      if (!ready || !MESH) return; const sh = +$('shd').value; LH.intensity = Math.max(.35, 1.1 - .35 * sh); LD.intensity = .55 * sh; const cv = $('c3'), w = cv.clientWidth, h = cv.clientHeight; if (cv.width !== w || cv.height !== h) {R.setSize(w, h, false); CAM.aspect = w / h; CAM.updateProjectionMatrix()}
+      CAM.position.set(dist * Math.cos(el) * Math.sin(az), dist * Math.sin(el), dist * Math.cos(el) * Math.cos(az)); CAM.lookAt(0, 0, 0); R.setClearColor(getComputedStyle(document.documentElement).getPropertyValue('--code').trim() || '#eee'); R.render(SC, CAM)
+    }
+    /* ---------- perintah ---------- */
+    const sub = (t, r) => Object.entries(r).reduce((x, [k, v]) => x.split('{' + k + '}').join(v), t);
+    const HILL = (a, k) => {const D = -k * a * a; return `facing 0 ~${a} 0 positioned ^^^${D} rotated ~180 ~ positioned ^^^${D} positioned ~ ~${-2 * D} ~`}, SQX = (a, k) => {const D = -k * a * a; return `facing 0 ~${a} ~ positioned ^^^${D} rotated ~180 ~ positioned ^^^${D} positioned ~ ~${-2 * D} ~`}, SQZ = (a, k) => {const D = -k * a * a; return `facing ~ ~${a} 0 positioned ^^^${D} rotated ~180 ~ positioned ^^^${D} positioned ~ ~${-2 * D} ~`}, ROT = (a, p) => `facing 0 ~${a} 0 positioned ^^^${a} rotated ~${p} ~ positioned ^^^${-a}`, SCX = (l, h) => `positioned ~ ~${h} ~ facing 0 ~${-h} ~ positioned ^^^${(1 - l) * h} positioned ~ ~${-l * h} ~`;
+    const A0 = 20, A1 = 60, A2 = 80, DX = 2 * A1 * A1, RAD = 'if entity @e[tag=O,r=0.70711]', KER = `positioned ~ 0 ~ ${RAD} ${HILL(A0, -2)} positioned ~ ~1 ~ positioned 0 ~ ~ facing ~${A1} 0 ~ positioned ^^^${DX} positioned ~${-DX} ~ ~ positioned ~ 0 ~ ${SQX(A2, 1)}`;
+    function pre(k, c, m) {const h = c / 2, O = {a: [-h, -h], b: [-h, h], c: [h, h], d: [h, -h]}[k]; return `positioned as @e[name=${k},tag=point] positioned ~${O[0]} ~32768 ~${O[1]} facing entity @s feet positioned 0 0 0 positioned ^^^${32768 / c} ` + (m ? `${ROT(300, 45)} ${SCX(LAM, 2000)} ${ROT(300, -45)}` : `${ROT(300, -45)} ${SCX(LAM, 2000)} ${ROT(300, 45)}`)}
+    function kern(o) {
+      const L = []; for (const k of 'abcd') {
+        const S = `@e[name=${k},tag=point]`, e = .5, LT = 200, Le = 1024, s1 = f(e * Math.SQRT2), Dp = o.A / 2 * Le;
+        L.push([`Sudut ${k} A: t⁴ → rotasi orb`, `/execute as @e[type=xp_orb] ${pre(k, o.cell, o.m)} ${KER} facing ~ 0 ~${LT} positioned as @s run tp @s ~ ~ ~ ~ ~`]);
+        L.push([`Sudut ${k} B: g·d × t⁴ → Y orb`, `/execute as @e[type=xp_orb] ${pre(k, o.cell, o.m)} positioned ~ 0 ~ ${RAD} rotated as ${S} positioned ^^^${s1} ${HILL(50, .5)} rotated as ${S} positioned ^^^${-2 * s1} ${HILL(50, -.5)} positioned ~ ~${e} ~ positioned 0 ~ 0 facing ~ 0 ~${LT} rotated ~90 ~90 positioned ^^^${LT} positioned ~ 0 ~ rotated as @s rotated ~ ~90 positioned ^^^${LT} positioned ~ 0 ~ ${ROT(40, -45)} ${SQX(40, 1)} ${SQZ(40, -1)} facing ~ 0 ~${Le} positioned as @s positioned ^^^${Dp} positioned ~ ~ ~${-Dp} run tp @s ~ ~ ~`])
+      } return L
+    }
+    function cmds() {
+      const L = [], gs = +$('seed').value, base = +$('base').value;
+      OC.forEach((o, i) => {
+        const s = o.cell / 16, r = {SN: 1048576 / s, H: 8 * s, Q: 4096 * s};[40009, 40277, 40231, 10331, 10111, 10091, 40087, 10343].forEach((v, j) => r['n' + j] = v + gs + o.s);
+        if (!i) L.push(['Muat struktur', TPL[0]]); else['a|180', 'b|90', 'c|0', 'd|270'].forEach(q => {const [nm, y] = q.split('|'); L.push([`Kembalikan rotasi stand ${nm}`, `/execute as @e[name=${nm},tag=point] at @s run tp @s ~ ~ ~ ${y} 0`])});
+        L.push([`Snapping sel ${o.cell}`, sub(TPL[1], r)], [`Hash sel ${o.cell}, seed ${gs + o.s}`, sub(TPL[2], r)]); if (!i) L.push(['Sebar 256 orb', sub(TPL[3], r)]);
+        kern(o).forEach(x => L.push([`Oktaf ${i + 1} (sel ${o.cell}${o.m ? ', cermin' : ''}) · ${x[0]}`, x[1]]))
+      });
+      L.push(['Isi kolom', `/execute at @e[type=xp_orb] run fill ~ -59 ~ ~ ~${base} ~ grass replace air`]); if ($('wat').checked) L.push(['Isi air laut sampai Y=' + $('sea').value, `/execute at @e[type=xp_orb] run fill ~ -59 ~ ~ ${+$('sea').value} ~ water replace air`]); L.push(['Bersihkan', TPL[4]]); return L
+    }
+    let TXT = '';
+    function dcm() {
+      const L = cmds(), cnt = s => (s.match(/\b(positioned|facing|rotated|if|unless|as|at|in|align)\b/g) || []).length; let tot = 0, mx = 0;
+      $('cl').innerHTML = L.map((x, i) => {const c = cnt(x[1]); tot += c; mx = Math.max(mx, x[1].length); return `<div class=cm><div><span>[${i + 1}] ${x[0]}</span><span>${c} sub · ${x[1].length} kar</span></div><pre></pre></div>`}).join('');
+      [...$('cl').querySelectorAll('pre')].forEach((p, i) => p.textContent = L[i][1]); $('cs').textContent = `${L.length} perintah · ${tot} subperintah · terpanjang ${mx} karakter`; TXT = L.map((x, i) => `# [${i + 1}] ${x[0]}\n${x[1]}`).join('\n\n')
+    }
+    $('cp').onclick = () => {const ok = () => {$('cp').textContent = 'Tersalin ✓'; setTimeout(() => $('cp').textContent = 'Salin semua', 1500)}; const fb = () => {const t = document.createElement('textarea'); t.value = TXT; document.body.appendChild(t); t.select(); try {document.execCommand('copy'); ok()} catch (e) { } t.remove()}; try {navigator.clipboard.writeText(TXT).then(ok, fb)} catch (e) {fb()} };
+
+    /* ---------- kontrol ---------- */
+    let tab = 'd2', dirty = true, tm;
+    function show(t) {tab = t;['d2', 'd3', 'cm'].forEach(k => $(k).classList.toggle('hide', k !== t)); document.querySelectorAll('.tabs button').forEach(b => b.setAttribute('aria-selected', b.dataset.t === t)); render()}
+    function render() {if (dirty) {compute(); dirty = false; d3dirty = cmdirty = true} if (tab === 'd2') {d2()} else if (tab === 'd3' && d3dirty) {build3(); d3dirty = false} else if (tab === 'd3') draw3(); else if (tab === 'cm' && cmdirty) {dcm(); cmdirty = false} }
+    let d3dirty = true, cmdirty = true;
+    function upd() {clearTimeout(tm); tm = setTimeout(() => {dirty = true; render()}, 120)}
+    document.querySelectorAll('aside input,aside select').forEach(e => e.addEventListener('input', () => {if (e.id === 'nch') $('nchv').textContent = e.value; if (e.id === 'pr') $('prv').textContent = (+e.value).toFixed(2).replace('.', ','); if (!['pr', 'a32'].includes(e.id)) upd()}));
+    $('oct').addEventListener('input', upd); $('oct').addEventListener('change', upd);
+    document.querySelectorAll('.tabs button').forEach(b => b.onclick = () => show(b.dataset.t));
+    document.querySelectorAll('[data-p]').forEach(b => b.onclick = () => setPre(b.dataset.p));
+    $('add').onclick = () => {if ($('oct').children.length < 6) {row({cell: 16, A: 20, s: Math.floor(Math.random() * 900), m: false}); upd()} };
+    $('gen').onclick = () => {const r = +$('pr').value, a = +$('a32').value;[...$('oct').children].forEach(t => {const c = +t.querySelector('.cell').value; t.querySelector('.amp').value = +(a * Math.pow(c / 32, Math.log2(1 / r))).toFixed(2)}); upd()};
+    $('d3').addEventListener('pointerup', () => { }); addEventListener('resize', () => tab === 'd3' && draw3());
+    const TP = {dataran: [[64, 32, 16], .5, 14, 69, 'Dataran: lahan hampir rata dengan bukit sangat landai. Sekitar 99% di atas laut.'], perbukitan: [[64, 32, 16], .6, 34, 73, 'Perbukitan: bukit sedang dengan beberapa lembah rendah. Sekitar 95% daratan.'], pegunungan: [[128, 64, 32, 16], .72, 70, 86, 'Pegunungan: punggung besar dan puncak tinggi (bisa >130). Ada lembah dan danau, sekitar 92% daratan.'], benua: [[128, 64, 32, 16], .62, 48, 64, 'Benua dan pantai: daratan luas dipisah laut dengan garis pantai berkelok. Sekitar 54% daratan.'], pulau: [[64, 32, 16], .6, 45, 60, 'Pulau-pulau: beberapa pulau sedang di lautan. Sekitar 36% daratan.'], kepulauan: [[64, 32, 16], .62, 60, 53, 'Kepulauan kecil: banyak pulau kecil dan terjal. Sekitar 19% daratan.'], lautan: [[64, 32, 16], .55, 12, 45, 'Lautan dalam: dasar laut bergelombang landai, kira-kira 17 blok di bawah permukaan laut. Tanpa daratan.']};
+    function applyTpl(k) {const t = TP[k]; if (!t) return; $('oct').innerHTML = ''; t[0].forEach((c, i) => row({cell: c, A: +(t[2] * Math.pow(c / 32, Math.log2(1 / t[1]))).toFixed(2), s: i * 101, m: i % 2 === 1})); $('pr').value = t[1]; $('prv').textContent = t[1].toFixed(2).replace('.', ','); $('a32').value = t[2]; $('base').value = t[3]; $('sea').value = 62; $('tpn').textContent = t[4]; upd()}
+    $('tpl').addEventListener('change', e => applyTpl(e.target.value));
+    setPre(3);
+  </script>
+</body>
+
+</html>
