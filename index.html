@@ -351,15 +351,15 @@
 
 <body>
   <header>
-    <h1>Simplex-CCT Simulator Terrain + Gua</h1><span>Terrain: simplex noise. Gua: value noise. Sudah diuji di
+    <h1>Simplex-CCT Simulator Terrain + Cave</h1><span>Terrain: simplex noise. Cave: value noise. Sudah diuji di
       mesin simulasi.</span>
   </header>
   <details class="pn" style="margin:14px 14px 0">
     <summary><b>Cara pakai</b></summary>
     <ol>
       <li>Pilih preset terrain, atau atur sendiri area, seed, oktaf, dan air.</li>
-      <li>Opsional: nyalakan “Aktifkan gua”, lalu atur tinggi dan kepadatannya.</li>
-      <li>Lihat hasilnya di tab Terrain 2D, Gua 2D, dan 3D.</li>
+      <li>Opsional: nyalakan “Aktifkan cave”, lalu atur tinggi dan kepadatannya.</li>
+      <li>Lihat hasilnya di tab Terrain 2D, Cave 2D, dan 3D.</li>
       <li>Buka tab Command, lakukan persiapan yang dijelaskan di sana di Minecraft Bedrock, lalu salin command dan jalankan
         berurutan (untuk command pertama, beri jeda 3–5 tick).</li>
     </ol>
@@ -420,22 +420,22 @@
         <label>Isi air<input type="checkbox" id="wat" checked></label>
         <label>Permukaan laut (Y)<input type="number" id="sea" value="62"></label>
       </div>
-      <div class="grp">Fitur gua</div>
-      <div class="pn"><label class="sw">Aktifkan gua (value noise)<input type="checkbox" id="cave"></label>
+      <div class="grp">Fitur cave</div>
+      <div class="pn"><label class="sw">Aktifkan cave (value noise)<input type="checkbox" id="cave"></label>
         <div id="cvp" class="hide">
-          <label>Tinggi gua (rata-rata Y lantai)<input type="number" id="cy" value="32"></label>
+          <label>Tinggi cave (rata-rata Y lantai)<input type="number" id="cy" value="32"></label>
           <label>Kepadatan<input type="range" id="cgap" min="-6" max="8" step="1" value="0"><b id="cgapv">0</b></label>
           <label>Tebal/gelombang langit-langit<input type="number" id="ka" value="4" min="1" max="8" step="0.5"></label>
           <label>Tebal/gelombang lantai<input type="number" id="kb" value="4" min="1" max="8" step="0.5"></label>
-          <label>Ukuran sel gua<select id="cs2">
+          <label>Ukuran sel cave<select id="cs2">
               <option value="1">16</option>
               <option value="2">32</option>
             </select></label>
           <label>Seed langit-langit<input type="number" id="sa" value="1234"></label>
           <label>Seed lantai<input type="number" id="sb" value="777"></label>
           <label>Lapisan pelindung air<input type="number" id="lid" value="3" min="2" max="10"></label>
-          <small>Blok teratas pada kolom di dekat atau di bawah permukaan laut dikunci saat gua dibuat (sementara jadi
-            netherite_block, lalu kembali jadi grass), supaya gua tidak jebol ke air.</small>
+          <small>Blok teratas pada kolom di dekat atau di bawah permukaan laut dikunci saat cave dibuat (sementara jadi
+            netherite_block, lalu kembali jadi grass), supaya cave tidak jebol ke air.</small>
         </div>
       </div>
       <div class="grp">Umum</div>
@@ -450,7 +450,7 @@
     </aside>
     <section class="pn">
       <div class="tabs" role="tablist"><button data-t="d2" aria-selected="true">Terrain 2D</button><button data-t="gv"
-          id="tgv" class="hide" aria-selected="false">Gua 2D</button><button data-t="d3"
+          id="tgv" class="hide" aria-selected="false">Cave 2D</button><button data-t="d3"
           aria-selected="false">3D</button><button data-t="cm" aria-selected="false">Command</button></div>
       <div id="st"></div>
       <div id="d2" class="cv"><canvas id="c2"></canvas>
@@ -458,9 +458,9 @@
       </div>
       <div id="gv" class="hide cv">
         <div class="key"><span><i style="background:#3b4148"></i>padat</span><span><i
-              style="background:#ffd34d"></i>gua tipis</span><span><i style="background:#c2261b"></i>gua
-            tebal</span><span><i style="background:#3fe0d0"></i>mulut gua (menembus permukaan)</span><span><i
-              style="background:#2f5f8f"></i>bawah air, tanpa gua</span></div>
+              style="background:#ffd34d"></i>cave tipis</span><span><i style="background:#c2261b"></i>cave
+            tebal</span><span><i style="background:#3fe0d0"></i>mulut cave (menembus permukaan)</span><span><i
+              style="background:#2f5f8f"></i>bawah air, tanpa cave</span></div>
         <canvas id="cg"></canvas>
         <div id="gi" class="key"></div><label>Irisan<input type="range" id="slz" min="0" max="191"
             aria-label="Posisi irisan"></label><canvas id="cx"></canvas><small>Geser slider atau klik peta
@@ -470,7 +470,7 @@
         <div class="row" id="o3"><select id="m3" aria-label="Mode 3D">
             <option value="solid">Terrain padat</option>
             <option value="xray">Terrain tembus pandang</option>
-            <option value="cave">Gua saja</option>
+            <option value="cave">Cave saja</option>
           </select><label style="flex:1;margin:0">Potong<input type="range" id="cut" min="1" max="100" value="100"
               aria-label="Potong tampilan"></label></div><canvas id="c3"></canvas><small>Seret untuk memutar. Scroll atau cubit untuk
           zoom.</small>
@@ -478,8 +478,7 @@
       <div id="cm" class="hide">
         <div class="row"><button id="cp" class="pr">Salin semua</button><span id="cs" style="color:var(--mut)"></span>
         </div><small>Persiapan: structure “point” (rotasi stand a=180°, b=90°, c=0°, d=270°), dua stand dengan tag nxs (yaw 0 dan 180), dan satu stand
-          dengan tag O di 0 0 0 (ticking area). Jalankan command berurutan; bagian gua harus jalan dalam satu
-          tick.</small>
+          dengan tag O di 0 0 0 (ticking area). Jalankan command berurutan.</small>
         <div id="cl"></div>
       </div>
     </section>
@@ -510,7 +509,7 @@
     function octs() {return [...$('oct').children].map(t => ({on: t.querySelector('.on').checked, cell: +t.querySelector('.cell').value, A: +t.querySelector('.amp').value, m: t.querySelector('.mir').checked, s: +t.querySelector('.sd').value}))}
     /* ---------- model ---------- */
     let H, n, stats, OC, RAW, CAVE = null, sliceZ = null;
-    /* ---------- gua: value noise komunitas (dua lintasan) ---------- */
+    /* ---------- cave: value noise komunitas (dua lintasan) ---------- */
     const WT = [0.98994, 0.97739, 0.9501, 0.90591, 0.84338, 0.7624, 0.66508, 0.55629, 0.44298, 0.33337, 0.23461, 0.15199, 0.08783, 0.04232, 0.01414, 0.00108];
     const wc = u => {u = Math.min(15, Math.max(0, u)); const i = Math.floor(u); return i >= 15 ? WT[15] : WT[i] + (WT[i + 1] - WT[i]) * (u - i)};
     function cornerValue(cx, cz, K, seed) {
@@ -573,7 +572,7 @@
       let mn = 1e9, mx = -1e9, sm = 0, sq = 0; for (let k = 0; k < H.length; k++) {RAW[k] = f(RAW[k]); const v = Math.floor(RAW[k] + base); H[k] = v; if (v < mn) mn = v; if (v > mx) mx = v; sm += v; sq += v * v}
       const mean = sm / H.length; stats = {mn, mx, sd: Math.sqrt(sq / H.length - mean * mean)};
       $('st').textContent = `${N}×${N} chunk (${n}×${n} blok) · tinggi ${mn}…${mx} · simpangan baku ${stats.sd.toFixed(2)} · ${OC.length} oktaf`;
-      computeCave(); if (CAVE) $('st').textContent += ` · gua: ${(100 * CAVE.cols / (n * n)).toFixed(1)}% kolom, tebal maks ${CAVE.mx}, ${CAVE.air} blok udara, ${CAVE.open} kolom mulut gua`;
+      computeCave(); if (CAVE) $('st').textContent += ` · cave: ${(100 * CAVE.cols / (n * n)).toFixed(1)}% kolom, tebal maks ${CAVE.mx}, ${CAVE.air} blok udara, ${CAVE.open} kolom mulut cave`;
       if (sliceZ === null || sliceZ >= n) sliceZ = n >> 1
     }
     /* ---------- warna & 2D ---------- */
@@ -592,7 +591,7 @@
     }
     $('c2').onmousemove = e => {const r = e.target.getBoundingClientRect(), x = Math.floor((e.clientX - r.left) / r.width * n), z = Math.floor((e.clientY - r.top) / r.height * n); if (x < 0 || z < 0 || x >= n || z >= n) return; const t = $('tip'); t.style.display = 'block'; t.style.left = (e.clientX - r.left + 12) + 'px'; t.style.top = (e.clientY - r.top + 12) + 'px'; t.textContent = `x ${+$('ox').value * 16 + x}, z ${+$('oz').value * 16 + z}, y ${H[z * n + x]}`};
     $('c2').onmouseleave = () => $('tip').style.display = 'none';
-    /* ---------- 2D gua & irisan ---------- */
+    /* ---------- 2D cave & irisan ---------- */
     function dg() {
       if (!CAVE) return; const S = Math.max(1, Math.floor(760 / n)), sea = +$('sea').value, water = $('wat').checked, off = document.createElement('canvas'); off.width = off.height = n; const c = off.getContext('2d'), im = c.createImageData(n, n);
       for (let k = 0; k < n * n; k++) {
@@ -611,12 +610,12 @@
       const bar = (x, a, b, c) => {if (b < a) return; g.fillStyle = c; g.fillRect(x * S, (y1 - b - 1) * V, S, (b - a + 1) * V)};
       g.fillStyle = '#cfe4f2'; g.fillRect(0, 0, cv.width, cv.height);
       for (let x = 0; x < n; x++) {const k = z * n + x, t = H[k]; bar(x, y0, t, '#8a6a48'); bar(x, t, t, '#5f9e4f'); if (CAVE.lid[k]) bar(x, Math.max(y0, t - CAVE.p.R), t, '#8d9299'); if (water) bar(x, t + 1, sea, '#2c6fa8'); if (CAVE.th[k]) bar(x, CAVE.lo[k], CAVE.hi[k], '#15110e')}
-      $('gi').textContent = `Irisan di z = ${+$('oz').value * 16 + z} · Y ${y0} (bawah) sampai ${y1} (atas) · cokelat: tanah, hitam: gua, abu-abu: pelindung air, biru: air`
+      $('gi').textContent = `Irisan di z = ${+$('oz').value * 16 + z} · Y ${y0} (bawah) sampai ${y1} (atas) · cokelat: tanah, hitam: cave, abu-abu: pelindung air, biru: air`
     }
     $('slz').oninput = e => {sliceZ = +e.target.value; dg()};
     const cgPos = e => {const r = $('cg').getBoundingClientRect(); return [Math.floor((e.clientX - r.left) / r.width * n), Math.floor((e.clientY - r.top) / r.height * n)]};
     $('cg').onclick = e => {const [, z] = cgPos(e); if (z >= 0 && z < n) {sliceZ = z; dg()} };
-    $('cg').onmousemove = e => {const [x, z] = cgPos(e); if (!CAVE || x < 0 || z < 0 || x >= n || z >= n) return; const k = z * n + x; $('cg').title = `x ${+$('ox').value * 16 + x}, z ${+$('oz').value * 16 + z}: ` + (CAVE.th[k] ? `gua Y ${CAVE.lo[k]}..${CAVE.hi[k]}` : 'padat') + `, permukaan Y ${H[k]}`};
+    $('cg').onmousemove = e => {const [x, z] = cgPos(e); if (!CAVE || x < 0 || z < 0 || x >= n || z >= n) return; const k = z * n + x; $('cg').title = `x ${+$('ox').value * 16 + x}, z ${+$('oz').value * 16 + z}: ` + (CAVE.th[k] ? `cave Y ${CAVE.lo[k]}..${CAVE.hi[k]}` : 'padat') + `, permukaan Y ${H[k]}`};
     /* ---------- 3D ---------- */
     let R, SC, CAM, MESH, WAT, LH, LD, LN, az = .8, el = .7, dist = 300, ready = false;
     function init3() {
@@ -718,19 +717,19 @@
         const p = cavePar(), r = {a: hashR(p.s, p.sa), b: hashR(p.s, p.sb)};
         const orb = '/execute at @e[type=xp_orb] run fill';
         const swap = () => add('Hapus stand lama', `/kill @e[tag=point]`);
-        if (water) {G = '3. Gua: pelindung air'; add(`Kunci sementara ${p.R + 1} blok teratas di kolom dengan permukaan ≤ Y ${sea + p.R}`, `/execute as @e[type=xp_orb] at @s positioned ~ -1000 ~ if entity @s[r=${1000 + sea - base + p.R}] positioned as @s run fill ~ ~${base - p.R} ~ ~ ~${base} ~ netherite_block replace grass`)}
-        G = '4. Gua (value noise): langit-langit';
+        if (water) {G = '3. Cave: pelindung air'; add(`Kunci sementara ${p.R + 1} blok teratas di kolom dengan permukaan ≤ Y ${sea + p.R}`, `/execute as @e[type=xp_orb] at @s positioned ~ -1000 ~ if entity @s[r=${1000 + sea - base + p.R}] positioned as @s run fill ~ ~${base - p.R} ~ ~ ~${base} ~ netherite_block replace grass`)}
+        G = '4. Cave (value noise): langit-langit';
         add('Pindahkan orb terrain ke luar dunia', `/execute as @e[type=xp_orb] at @s run tp @s ~ -1000 ~`); add('Hapus orb terrain', `/execute as @e[type=xp_orb] run kill @s`); swap();
         add('Muat structure', TPL[0]); add(`Snap ke sel ${16 * p.s}`, sub(TPL[1], r.a)); add(`Hash langit-langit, seed ${p.sa}`, sub(TPL[2], r.a).replace(/\^\^\^3 rotated ~180~ positioned \^\^\^3/, `^^^${p.ka} rotated ~180~ positioned ^^^${p.ka}`));
-        add('Sebar 256 orb gua', sub(TPL[3], r.a)); caveAcc(4096).forEach(x => add('Akumulasi sudut ' + x[0] + ' (langit-langit)', x[1]));
-        add('Tandai calon gua (hanya blok grass)', `${orb} ~ ${p.B} ~ ~ ~${p.cc} ~ barrier replace grass`);
-        G = '5. Gua (value noise): lantai';
+        add('Sebar 256 orb cave', sub(TPL[3], r.a)); caveAcc(4096).forEach(x => add('Akumulasi sudut ' + x[0] + ' (langit-langit)', x[1]));
+        add('Tandai calon cave (hanya blok grass)', `${orb} ~ ${p.B} ~ ~ ~${p.cc} ~ barrier replace grass`);
+        G = '5. Cave (value noise): lantai';
         add('Reset tinggi orb', `/execute as @e[type=xp_orb] at @s run tp @s ~ 0 ~`); swap();
         add('Muat structure', TPL[0]); add(`Snap ke sel ${16 * p.s}`, sub(TPL[1], r.b)); add(`Hash lantai, seed ${p.sb}`, sub(TPL[2], r.b).replace(/\^\^\^3 rotated ~180~ positioned \^\^\^3/, `^^^${p.kb} rotated ~180~ positioned ^^^${p.kb}`));
         caveAcc(4096).forEach(x => add('Akumulasi sudut ' + x[0] + ' (lantai)', x[1]));
-        add('Pulihkan tanah di bawah lantai gua', `${orb} ~ ${p.B} ~ ~ ~${p.fc} ~ grass replace barrier`);
+        add('Pulihkan tanah di bawah lantai cave', `${orb} ~ ${p.B} ~ ~ ~${p.fc} ~ grass replace barrier`);
         add('Ubah sisa penanda jadi rongga', `${orb} ~ ${p.B} ~ ~ ${p.top} ~ air replace barrier`);
-        if (water) {G = '6. Gua: lepas pelindung air'; add('Kembalikan lapisan pelindung jadi grass', `${orb} ~ -59 ~ ~ ${sea + p.R} ~ grass replace netherite_block`)}
+        if (water) {G = '6. Cave: lepas pelindung air'; add('Kembalikan lapisan pelindung jadi grass', `${orb} ~ -59 ~ ~ ${sea + p.R} ~ grass replace netherite_block`)}
       }
       G = (cave ? (water ? '7' : '6') : water ? '3' : '2') + '. Selesai'; add('Bersih-bersih', TPL[4]); return L
     }
