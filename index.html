@@ -3,6 +3,7 @@
 
 <head>
   <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <title>Simplex-CCT Simulator Terrain + Cave</title>
   <style>
     :root {
@@ -345,6 +346,49 @@
       border-bottom: 1px solid var(--ln);
       padding-bottom: 3px
     }
+
+    /* ---------- tata letak: tampilan tetap, pengaturan scroll sendiri ---------- */
+    html,body{height:100%;overflow:hidden}
+    body{display:flex;flex-direction:column}
+    header{padding:8px 12px;gap:2px 10px}
+    main{flex:1;min-height:0;width:100%;margin:0 auto;padding:10px;gap:10px;grid-template-columns:340px minmax(0,1fr);grid-template-rows:minmax(0,1fr)}
+    aside{overflow-y:auto;min-height:0;min-width:0;overscroll-behavior:contain;padding-right:2px}
+    aside details{margin-bottom:12px}
+    aside details ol{padding-left:18px}
+    main>section{display:flex;flex-direction:column;min-height:0;min-width:0;padding:8px}
+    .tabs{flex-wrap:nowrap;overflow-x:auto;flex:none;margin-bottom:4px}
+    .tabs button{white-space:nowrap}
+    #zoom{margin-left:auto}
+    #st{flex:none;margin:2px 0 6px;white-space:nowrap;overflow-x:auto;font-size:12px}
+    #d2w,#gv,#d3,#cm{flex:1;min-height:0;overflow:auto}
+    #d2w{container-type:size;display:flex;align-items:center}
+    #d2{width:min(100cqw,100cqh);max-width:none;flex:none}
+    #gv{max-width:none;container-type:size}
+    #cg,#cx{width:min(100cqw,100cqh,760px);margin-left:auto;margin-right:auto}
+    #d3{display:flex;flex-direction:column}
+    #c3{flex:1;height:auto;min-height:0}
+    #o3{flex:none;margin:0 0 6px}
+    td input[type=number],td select{width:100%;min-width:0}
+    @media(max-width:860px) and (orientation:portrait){
+      header span{display:none}
+      main{grid-template-columns:minmax(0,1fr);grid-template-rows:minmax(0,54fr) minmax(0,46fr);padding:6px;gap:6px}
+      main>section{order:-1}
+      body.besar main{grid-template-rows:minmax(0,1fr)}
+      body.besar aside{display:none}
+    }
+    @media(orientation:landscape) and (max-height:500px){
+      header,#st{display:none}
+      main{grid-template-columns:minmax(230px,40%) minmax(0,1fr);padding:6px;gap:6px}
+    }
+    @media(min-width:861px),(orientation:landscape){#zoom{display:none}}
+    @media(pointer:coarse){
+      input,select,textarea{font-size:16px}
+      button,select,input[type=number]{min-height:38px}
+      input[type=checkbox]{width:22px;height:22px}
+      input[type=range]{min-height:32px}
+      .tabs button{padding:4px 7px;font-size:14px}
+      td{padding:2px 1px}
+    }
   </style>
   <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
 </head>
@@ -354,7 +398,10 @@
     <h1>Simplex-CCT Simulator Terrain + Cave</h1><span>Terrain: simplex noise. Cave: value noise. Sudah diuji di
       mesin simulasi.</span>
   </header>
-  <details class="pn" style="margin:14px 14px 0">
+
+  <main>
+    <aside>
+      <details class="pn">
     <summary><b>Cara pakai</b></summary>
     <ol>
       <li>Pilih preset terrain, atau atur sendiri area, seed, oktaf, dan air.</li>
@@ -364,8 +411,6 @@
         berurutan (untuk command pertama, beri jeda 3–5 tick).</li>
     </ol>
   </details>
-  <main>
-    <aside>
       <div class="grp">Fitur terrain</div>
       <div class="pn">
         <h2>Preset terrain</h2><select id="tpl" style="width:100%">
@@ -451,11 +496,11 @@
     <section class="pn">
       <div class="tabs" role="tablist"><button data-t="d2" aria-selected="true">Terrain 2D</button><button data-t="gv"
           id="tgv" class="hide" aria-selected="false">Cave 2D</button><button data-t="d3"
-          aria-selected="false">3D</button><button data-t="cm" aria-selected="false">Command</button></div>
+          aria-selected="false">3D</button><button data-t="cm" aria-selected="false">Command</button><button id="zoom" aria-pressed="false">Perbesar</button></div>
       <div id="st"></div>
-      <div id="d2" class="cv"><canvas id="c2"></canvas>
+      <div id="d2w"><div id="d2" class="cv"><canvas id="c2"></canvas>
         <div id="tip"></div>
-      </div>
+      </div></div>
       <div id="gv" class="hide cv">
         <div class="key"><span><i style="background:#3b4148"></i>padat</span><span><i
               style="background:#ffd34d"></i>cave tipis</span><span><i style="background:#c2261b"></i>cave
@@ -619,10 +664,10 @@
     /* ---------- 3D ---------- */
     let R, SC, CAM, MESH, WAT, LH, LD, LN, az = .8, el = .7, dist = 300, ready = false;
     function init3() {
-      const cv = $('c3'); R = new THREE.WebGLRenderer({canvas: cv, antialias: true}); SC = new THREE.Scene(); CAM = new THREE.PerspectiveCamera(50, 1, 1, 5000);
+      const cv = $('c3'); R = new THREE.WebGLRenderer({canvas: cv, antialias: true}); R.setPixelRatio(Math.min(2, devicePixelRatio || 1)); new ResizeObserver(() => tab === 'd3' && draw3()).observe(cv); SC = new THREE.Scene(); CAM = new THREE.PerspectiveCamera(50, 1, 1, 5000);
       LH = new THREE.HemisphereLight(0xffffff, 0x445566, .75); LD = new THREE.DirectionalLight(0xffffff, .8); LD.position.set(-1, 2, 1); SC.add(LH, LD);
-      let dr = false, lx, ly, pd = 0; cv.onpointerdown = e => {dr = true; lx = e.clientX; ly = e.clientY; cv.setPointerCapture(e.pointerId)}; cv.onpointerup = () => dr = false;
-      cv.onpointermove = e => {if (!dr) return; az -= (e.clientX - lx) * .008; el = Math.max(.08, Math.min(1.5, el + (e.clientY - ly) * .008)); lx = e.clientX; ly = e.clientY; draw3()};
+      let dr = false, lx, ly, pd = 0; cv.onpointerdown = e => {dr = true; lx = e.clientX; ly = e.clientY; cv.setPointerCapture(e.pointerId)}; cv.onpointerup = cv.onpointercancel = () => dr = false;
+      cv.onpointermove = e => {if (!dr || !e.isPrimary || pd) return; az -= (e.clientX - lx) * .008; el = Math.max(.08, Math.min(1.5, el + (e.clientY - ly) * .008)); lx = e.clientX; ly = e.clientY; draw3()};
       cv.onwheel = e => {e.preventDefault(); dist *= e.deltaY > 0 ? 1.1 : .9; draw3()};
       cv.addEventListener('touchmove', e => {if (e.touches.length == 2) {const d = Math.hypot(e.touches[0].clientX - e.touches[1].clientX, e.touches[0].clientY - e.touches[1].clientY); if (pd) dist *= pd / d; pd = d; draw3()} }, {passive: true}); cv.addEventListener('touchend', () => pd = 0); ready = true
     }
@@ -645,30 +690,53 @@
       const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(pos, 3)); g.setAttribute('color', new THREE.BufferAttribute(cl, 3)); g.setIndex(idx); g.computeVertexNormals();
       drop(MESH); drop(WAT); drop(CMESH); drop(SEC); WAT = CMESH = SEC = null;
       const x3 = mode === 'xray'; MESH = new THREE.Mesh(g, new THREE.MeshLambertMaterial({vertexColors: true, side: THREE.DoubleSide, transparent: x3, opacity: x3 ? .28 : 1, depthWrite: !x3})); MESH.visible = mode !== 'cave'; SC.add(MESH);
-      if (water && mode !== 'cave') {WAT = new THREE.Mesh(new THREE.PlaneGeometry(n, CZ), new THREE.MeshBasicMaterial({color: 0x2c6fa8, transparent: true, opacity: x3 ? .18 : .55, side: THREE.DoubleSide, depthWrite: false})); WAT.rotation.x = -Math.PI / 2; WAT.position.set(0, 0, -n / 2 + CZ / 2); SC.add(WAT)}
+      if (water && mode !== 'cave') {WAT = new THREE.Mesh(new THREE.PlaneGeometry((m - 1) * st, (mz - 1) * st), new THREE.MeshBasicMaterial({color: 0x2c6fa8, transparent: true, opacity: x3 ? .18 : .55, side: THREE.DoubleSide, depthWrite: false})); WAT.rotation.x = -Math.PI / 2; WAT.position.set(-n / 2 + (m - 1) * st / 2, 0, -n / 2 + (mz - 1) * st / 2); SC.add(WAT)}
       if (CAVE) {
         const P = [], C = [], {lo, hi, th} = CAVE;
         for (let z = 0; z < CZ; z++)for (let x = 0; x < n; x++) {
-          const k = z * n + x; if (!th[k]) continue; const a = lo[k], b = hi[k], x0 = x - n / 2 - .5, x1 = x0 + 1, z0 = z - n / 2 - .5, z1 = z0 + 1, ya = a - 1 - sea, yb = b - sea;
+          const k = z * n + x; if (!th[k]) continue; const a = lo[k], b = hi[k], cx = v => Math.min(v, -n / 2 + (m - 1) * st), cz = v => Math.min(v, -n / 2 + (mz - 1) * st), x0 = cx(Math.max(-n / 2, x - n / 2 - .5)), x1 = cx(x - n / 2 + .5), z0 = cz(Math.max(-n / 2, z - n / 2 - .5)), z1 = cz(z - n / 2 + .5), ya = a - 1 - sea, yb = b - sea;
           if (b < H[k]) quad(P, C, [x0, yb, z0], [x1, yb, z0], [x1, yb, z1], [x0, yb, z1], [.62, .34, .12]);
           quad(P, C, [x0, ya, z0], [x1, ya, z0], [x1, ya, z1], [x0, ya, z1], [.95, .66, .2]);
           for (const [dx, dz, p, q] of [[-1, 0, [x0, z0], [x0, z1]], [1, 0, [x1, z0], [x1, z1]], [0, -1, [x0, z0], [x1, z0]], [0, 1, [x0, z1], [x1, z1]]]) {
             const X = x + dx, Z = z + dz, out = X < 0 || Z < 0 || X >= n || Z >= CZ, j = out ? 0 : Z * n + X, roof = out ? b : Math.min(b, H[j]);
             const face = (u, v) => {if (v >= u) quad(P, C, [p[0], u - 1 - sea, p[1]], [q[0], u - 1 - sea, q[1]], [q[0], v - sea, q[1]], [p[0], v - sea, p[1]], [.85, .45, .14])};
-            if (out || !th[j]) face(a, roof); else {face(a, Math.min(roof, lo[j] - 1)); face(Math.max(a, hi[j] + 1), roof)}
+            if (out && mode !== 'cave') continue; if (out || !th[j]) face(a, roof); else {face(a, Math.min(roof, lo[j] - 1)); face(Math.max(a, hi[j] + 1), roof)}
           }
         }
         CMESH = new THREE.Mesh(geo(P, C), new THREE.MeshLambertMaterial({vertexColors: true, side: THREE.DoubleSide})); SC.add(CMESH)
       }
-      if (CZ < n && mode !== 'cave') {
-        const P = [], C = [], z = CZ - 1, zz = z - n / 2 + .5, bot = (CAVE ? CAVE.p.B : stats.mn) - 6 - sea;
-        const bar = (x, u, v, c) => {if (v > u) quad(P, C, [x - n / 2 - .5, u, zz], [x - n / 2 + .5, u, zz], [x - n / 2 + .5, v, zz], [x - n / 2 - .5, v, zz], c)};
-        for (let x = 0; x < n; x++) {
-          const k = z * n + x, t = H[k]; let segs = [[bot, t - sea]];
-          if (CAVE && CAVE.th[k]) segs = [[bot, CAVE.lo[k] - 1 - sea], [CAVE.hi[k] - sea, t - sea]];
-          for (const [u, v] of segs) bar(x, u, v, [.45, .33, .22]); if (water && t < sea) bar(x, t - sea, 0, [.17, .43, .66])
-        }
-        SEC = new THREE.Mesh(geo(P, C), new THREE.MeshLambertMaterial({vertexColors: true, side: THREE.DoubleSide, transparent: x3, opacity: x3 ? .3 : 1, depthWrite: !x3})); SC.add(SEC)
+      /* dinding 4 sisi + alas, supaya terrain terlihat sebagai blok padat */
+      if (mode !== 'cave') {
+        const P = [], C = [], bot = (CAVE ? CAVE.p.B : stats.mn) - 6 - sea;
+        const vert = (i, j) => {const k = (j * m + i) * 3; return [pos[k], pos[k + 1], pos[k + 2]]};
+        /* lapisan: rumput 1 blok, tanah 3 blok, sisanya batu */
+        let hole = null; /* rentang Y gua pada kolom dinding yang sedang digambar */
+        const strip = (p, q, d0, d1, c) => {
+          const y = (v, d) => d === null ? bot : Math.max(bot, v[1] - d);
+          const part = (lo, hi) => {
+            const a0 = Math.max(y(p, d1), lo), b0 = Math.max(y(q, d1), lo), a1 = Math.max(a0, Math.min(y(p, d0), hi)), b1 = Math.max(b0, Math.min(y(q, d0), hi));
+            if (a1 > a0 || b1 > b0) quad(P, C, [p[0], a0, p[2]], [q[0], b0, q[2]], [q[0], b1, q[2]], [p[0], a1, p[2]], c)
+          };
+          if (hole) {part(-1e9, hole[0]); part(hole[1], 1e9)} else part(-1e9, 1e9)
+        };
+        const column = v => {
+          const k = Math.round(v[2] + n / 2) * n + Math.round(v[0] + n / 2);
+          return CAVE && CAVE.th[k] ? [CAVE.lo[k] - 1 - sea, CAVE.hi[k] - sea] : null
+        };
+        const wall = (p, q, shade) => {
+          const t = c => c.map(v => v * shade);
+          const mid = p.map((v, i) => (v + q[i]) / 2);
+          for (const [u, w, col] of [[p, mid, p], [mid, q, q]]) {
+            hole = column(col);
+            strip(u, w, 0, 1, t([.36, .6, .28])); strip(u, w, 1, 4, t([.54, .39, .24])); strip(u, w, 4, null, t([.48, .48, .5]))
+          }
+          if (water && (p[1] < 0 || q[1] < 0)) quad(P, C, p, q, [q[0], Math.max(0, q[1]), q[2]], [p[0], Math.max(0, p[1]), p[2]], t([.17, .43, .66]))
+        };
+        for (let i = 0; i < m - 1; i++) {wall(vert(i, 0), vert(i + 1, 0), .85); wall(vert(i, mz - 1), vert(i + 1, mz - 1), 1)}
+        for (let j = 0; j < mz - 1; j++) {wall(vert(0, j), vert(0, j + 1), .75); wall(vert(m - 1, j), vert(m - 1, j + 1), .9)}
+        const x0 = -n / 2, x1 = x0 + (m - 1) * st, z1 = x0 + (mz - 1) * st;
+        quad(P, C, [x0, bot, x0], [x1, bot, x0], [x1, bot, z1], [x0, bot, z1], [.3, .3, .32]);
+        SEC = new THREE.Mesh(geo(P, C), new THREE.MeshLambertMaterial({vertexColors: true, side: THREE.DoubleSide, transparent: x3, opacity: x3 ? .25 : 1, depthWrite: !x3, polygonOffset: true, polygonOffsetFactor: 1, polygonOffsetUnits: 4})); SC.add(SEC)
       }
       lines3(sea); if (mode !== 'solid' && LN) LN.visible = false; dist = Math.max(dist, n * 1.1); draw3()
     }
@@ -683,8 +751,8 @@
       LN = new THREE.LineSegments(g, new THREE.LineBasicMaterial({vertexColors: true, transparent: true, opacity: .45})); SC.add(LN)
     }
     function draw3() {
-      if (!ready || !MESH) return; const sh = +$('shd').value; LH.intensity = Math.max(.35, 1.1 - .35 * sh); LD.intensity = .55 * sh; const cv = $('c3'), w = cv.clientWidth, h = cv.clientHeight; if (cv.width !== w || cv.height !== h) {R.setSize(w, h, false); CAM.aspect = w / h; CAM.updateProjectionMatrix()}
-      CAM.position.set(dist * Math.cos(el) * Math.sin(az), dist * Math.sin(el), dist * Math.cos(el) * Math.cos(az)); CAM.lookAt(0, 0, 0); R.setClearColor(getComputedStyle(document.documentElement).getPropertyValue('--code').trim() || '#eee'); R.render(SC, CAM)
+      if (!ready || !MESH) return; const sh = +$('shd').value; LH.intensity = Math.max(.35, 1.1 - .35 * sh); LD.intensity = .55 * sh; const cv = $('c3'), w = cv.clientWidth, h = cv.clientHeight; if (!w || !h) return; const pr = R.getPixelRatio(); if (cv.width !== Math.floor(w * pr) || cv.height !== Math.floor(h * pr)) {R.setSize(w, h, false); CAM.aspect = w / h; CAM.updateProjectionMatrix()}
+      const d = dist / Math.max(.5, Math.min(1, w / h * 1.1)); CAM.position.set(d * Math.cos(el) * Math.sin(az), d * Math.sin(el), d * Math.cos(el) * Math.cos(az)); CAM.lookAt(0, 0, 0); R.setClearColor(getComputedStyle(document.documentElement).getPropertyValue('--code').trim() || '#eee'); R.render(SC, CAM)
     }
     /* ---------- perintah ---------- */
     const sub = (t, r) => Object.entries(r).reduce((x, [k, v]) => x.split('{' + k + '}').join(v), t);
@@ -743,18 +811,18 @@
 
     /* ---------- kontrol ---------- */
     let tab = 'd2', dirty = true, tm;
-    function show(t) {tab = t;['d2', 'gv', 'd3', 'cm'].forEach(k => $(k).classList.toggle('hide', k !== t)); document.querySelectorAll('.tabs button').forEach(b => b.setAttribute('aria-selected', b.dataset.t === t)); render()}
+    function show(t) {tab = t;['d2', 'gv', 'd3', 'cm'].forEach(k => $(k === 'd2' ? 'd2w' : k).classList.toggle('hide', k !== t)); document.querySelectorAll('.tabs button[data-t]').forEach(b => b.setAttribute('aria-selected', b.dataset.t === t)); render()}
     function render() {if (dirty) {compute(); dirty = false; d3dirty = cmdirty = true} if (tab === 'd2') {d2()} else if (tab === 'gv') {dg()} else if (tab === 'd3' && d3dirty) {build3(); d3dirty = false} else if (tab === 'd3') draw3(); else if (tab === 'cm' && cmdirty) {dcm(); cmdirty = false} }
     let d3dirty = true, cmdirty = true;
     function syncCave() {const on = $('cave').checked; $('cvp').classList.toggle('hide', !on); $('tgv').classList.toggle('hide', !on); if (!on && tab === 'gv') show('d2')}
     function upd() {syncCave(); clearTimeout(tm); tm = setTimeout(() => {dirty = true; render()}, 120)}
     document.querySelectorAll('aside input,aside select,#o3 input,#o3 select').forEach(e => e.addEventListener('input', () => {if (e.id === 'nch') $('nchv').textContent = e.value; if (e.id === 'cgap') $('cgapv').textContent = e.value; if (e.id === 'pr') $('prv').textContent = (+e.value).toFixed(2); if (['m3', 'cut'].includes(e.id)) {d3dirty = true; render()} else if (!['pr', 'a32'].includes(e.id)) upd()}));
     $('oct').addEventListener('input', upd); $('oct').addEventListener('change', upd);
-    document.querySelectorAll('.tabs button').forEach(b => b.onclick = () => show(b.dataset.t));
+    document.querySelectorAll('.tabs button[data-t]').forEach(b => b.onclick = () => show(b.dataset.t));
     document.querySelectorAll('[data-p]').forEach(b => b.onclick = () => setPre(b.dataset.p));
     $('add').onclick = () => {if ($('oct').children.length < 6) {row({cell: 16, A: 20, s: Math.floor(Math.random() * 900), m: false}); upd()} };
     $('gen').onclick = () => {const r = +$('pr').value, a = +$('a32').value;[...$('oct').children].forEach(t => {const c = +t.querySelector('.cell').value; t.querySelector('.amp').value = +(a * Math.pow(c / 32, Math.log2(1 / r))).toFixed(2)}); upd()};
-    $('d3').addEventListener('pointerup', () => { }); addEventListener('resize', () => tab === 'd3' && draw3());
+    $('zoom').onclick = () => {const on = document.body.classList.toggle('besar'); $('zoom').textContent = on ? 'Perkecil' : 'Perbesar'; $('zoom').setAttribute('aria-pressed', on)};
     const TP = {dataran: [[64, 32, 16], .5, 14, 69, 'Dataran: tanah hampir rata dengan bukit sangat landai. Sekitar 99% di atas permukaan laut.'], perbukitan: [[64, 32, 16], .6, 34, 73, 'Perbukitan: bukit sedang dengan sedikit lembah rendah. Sekitar 95% daratan.'], pegunungan: [[128, 64, 32, 16], .72, 70, 86, 'Pegunungan: punggungan besar dan puncak tinggi (bisa lebih dari 130). Ada lembah dan danau, sekitar 92% daratan.'], benua: [[128, 64, 32, 16], .62, 48, 64, 'Benua dan pantai: daratan luas yang dipisah laut, garis pantai berkelok. Sekitar 54% daratan.'], pulau: [[64, 32, 16], .6, 45, 60, 'Pulau: beberapa pulau sedang di lautan. Sekitar 36% daratan.'], kepulauan: [[64, 32, 16], .62, 60, 53, 'Kepulauan kecil: banyak pulau kecil yang curam. Sekitar 19% daratan.'], lautan: [[64, 32, 16], .55, 12, 45, 'Laut dalam: dasar laut bergelombang landai sekitar 17 blok di bawah permukaan. Tanpa daratan.']};
     function applyTpl(k) {const t = TP[k]; if (!t) return; $('oct').innerHTML = ''; t[0].forEach((c, i) => row({cell: c, A: +(t[2] * Math.pow(c / 32, Math.log2(1 / t[1]))).toFixed(2), s: i * 101, m: i % 2 === 1})); $('pr').value = t[1]; $('prv').textContent = t[1].toFixed(2); $('a32').value = t[2]; $('base').value = t[3]; $('sea').value = 62; $('tpn').textContent = t[4]; upd()}
     $('tpl').addEventListener('change', e => applyTpl(e.target.value));
