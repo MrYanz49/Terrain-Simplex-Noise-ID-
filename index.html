@@ -3,7 +3,7 @@
 
 <head>
   <meta charset="utf-8">
-  <title>Simulator Terrain Simplex-CCT</title>
+  <title>Simplex-CCT Simulator Terrain + Cave</title>
   <style>
     :root {
       --bg: #f2f5f7;
@@ -281,11 +281,69 @@
     }
 
     .hide {
-      display: none
+      display: none !important
     }
 
     small {
       color: var(--mut)
+    }
+
+    .grp {
+      margin: 2px 0 8px;
+      font-size: 14px;
+      font-weight: 700;
+      color: var(--ac)
+    }
+
+    .sw {
+      font-weight: 650
+    }
+
+    #c2,
+    #cg,
+    #cx {
+      image-rendering: pixelated
+    }
+
+    #cg,
+    #cx {
+      width: 100%;
+      display: block;
+      border: 1px solid var(--ln);
+      border-radius: 4px
+    }
+
+    #cg {
+      cursor: crosshair
+    }
+
+    #cx {
+      margin-top: 4px
+    }
+
+    .key {
+      display: flex;
+      gap: 12px;
+      flex-wrap: wrap;
+      font-size: 12px;
+      color: var(--mut);
+      margin: 6px 0
+    }
+
+    .key i {
+      display: inline-block;
+      width: 11px;
+      height: 11px;
+      margin-right: 4px;
+      vertical-align: -1px;
+      border: 1px solid var(--ln)
+    }
+
+    h3 {
+      font-size: 13px;
+      margin: 16px 0 4px;
+      border-bottom: 1px solid var(--ln);
+      padding-bottom: 3px
     }
   </style>
   <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
@@ -293,25 +351,37 @@
 
 <body>
   <header>
-    <h1>Simulator Terrain Simplex-CCT</h1><span>Model yang sama dengan rantai perintah /execute yang diuji di simulator</span>
+    <h1>Simplex-CCT Simulator Terrain + Gua</h1><span>Terrain: simplex noise. Gua: value noise. Sudah diuji di
+      mesin simulasi.</span>
   </header>
+  <details class="pn" style="margin:14px 14px 0">
+    <summary><b>Cara pakai</b></summary>
+    <ol>
+      <li>Pilih preset terrain, atau atur sendiri area, seed, oktaf, dan air.</li>
+      <li>Opsional: nyalakan “Aktifkan gua”, lalu atur tinggi dan kepadatannya.</li>
+      <li>Lihat hasilnya di tab Terrain 2D, Gua 2D, dan 3D.</li>
+      <li>Buka tab Command, lakukan persiapan yang dijelaskan di sana di Minecraft Bedrock, lalu salin command dan jalankan
+        berurutan (untuk command pertama, beri jeda 3–5 tick).</li>
+    </ol>
+  </details>
   <main>
     <aside>
+      <div class="grp">Fitur terrain</div>
       <div class="pn">
-        <h2>Template medan</h2><select id="tpl" style="width:100%">
-          <option value="">Pilih template…</option>
+        <h2>Preset terrain</h2><select id="tpl" style="width:100%">
+          <option value="">Pilih preset…</option>
           <option value="dataran">Dataran</option>
           <option value="perbukitan">Perbukitan</option>
           <option value="pegunungan">Pegunungan</option>
           <option value="benua">Benua dan pantai</option>
-          <option value="pulau">Pulau-pulau</option>
+          <option value="pulau">Pulau</option>
           <option value="kepulauan">Kepulauan kecil</option>
-          <option value="lautan">Lautan dalam</option>
-        </select><small id="tpn">Template mengatur oktaf, amplitudo, tinggi dasar, dan permukaan laut (62).</small>
+          <option value="lautan">Laut dalam</option>
+        </select><small id="tpn">Preset mengatur oktaf, amplitudo, tinggi dasar, dan permukaan laut (62).</small>
       </div>
       <div class="pn">
         <h2>Area</h2>
-        <label>Jumlah chunk per sisi<input type="range" id="nch" min="2" max="32" value="12"><b id="nchv">12</b></label>
+        <label>Chunk per sisi<input type="range" id="nch" min="2" max="32" value="12"><b id="nchv">12</b></label>
         <label>Chunk awal X / Z<span><input type="number" id="ox" value="0"> <input type="number" id="oz"
               value="0"></span></label>
         <label>Tinggi dasar (fill)<input type="number" id="base" value="70"></label>
@@ -319,7 +389,7 @@
       <div class="pn">
         <h2>Hash</h2>
         <label>Seed global<input type="number" id="seed" value="0" min="0" max="1000000"></label>
-        <small>Seed &lt; 1.000.000. Di atas itu presisi float32 hash rusak.</small>
+        <small>Seed &lt; 1,000,000. Di atas itu, hash kehilangan presisi float32.</small>
       </div>
       <div class="pn">
         <h2>Oktaf</h2>
@@ -336,43 +406,86 @@
           </thead>
           <tbody id="oct"></tbody>
         </table>
-        <div class="row"><button id="add">+ oktaf</button><button data-p="1">1 oktaf sel 32</button><button data-p="3"
-            class="pr">Natural 3 oktaf</button></div>
+        <div class="row"><button id="add">+ oktaf</button><button data-p="1">1 oktaf, sel 32</button><button
+            data-p="3" class="pr">3 oktaf alami</button></div>
         <h2 style="margin-top:10px">Generator amplitudo</h2>
         <label>Persistensi r<input type="range" id="pr" min="0.4" max="0.9" step="0.01" value="0.65"><b
-            id="prv">0,65</b></label>
+            id="prv">0.65</b></label>
         <label>Amp sel 32<input type="number" id="a32" value="53.4" step="1"></label>
         <div class="row"><button id="gen">Terapkan ke semua oktaf</button></div>
-        <small>A = amp32 · (sel/32)^log2(1/r). Sel 128 belum diuji penuh di mesin.</small>
+        <small>A = amp32 · (cell/32)^log2(1/r). Sel 128 belum diuji penuh di engine.</small>
       </div>
       <div class="pn">
-        <h2>Tampilan</h2>
+        <h2>Air</h2>
+        <label>Isi air<input type="checkbox" id="wat" checked></label>
         <label>Permukaan laut (Y)<input type="number" id="sea" value="62"></label>
+      </div>
+      <div class="grp">Fitur gua</div>
+      <div class="pn"><label class="sw">Aktifkan gua (value noise)<input type="checkbox" id="cave"></label>
+        <div id="cvp" class="hide">
+          <label>Tinggi gua (rata-rata Y lantai)<input type="number" id="cy" value="32"></label>
+          <label>Kepadatan<input type="range" id="cgap" min="-6" max="8" step="1" value="0"><b id="cgapv">0</b></label>
+          <label>Tebal/gelombang langit-langit<input type="number" id="ka" value="4" min="1" max="8" step="0.5"></label>
+          <label>Tebal/gelombang lantai<input type="number" id="kb" value="4" min="1" max="8" step="0.5"></label>
+          <label>Ukuran sel gua<select id="cs2">
+              <option value="1">16</option>
+              <option value="2">32</option>
+            </select></label>
+          <label>Seed langit-langit<input type="number" id="sa" value="1234"></label>
+          <label>Seed lantai<input type="number" id="sb" value="777"></label>
+          <label>Lapisan pelindung air<input type="number" id="lid" value="3" min="2" max="10"></label>
+          <small>Blok teratas pada kolom di dekat atau di bawah permukaan laut dikunci saat gua dibuat (sementara jadi
+            netherite_block, lalu kembali jadi grass), supaya gua tidak jebol ke air.</small>
+        </div>
+      </div>
+      <div class="grp">Umum</div>
+      <div class="pn">
+        <h2>Tampilan</h2>
         <label>Bayangan lereng<input type="range" id="shd" min="0" max="2" step="0.1" value="1"></label>
         <label>Garis chunk<input type="checkbox" id="gc" checked></label>
-        <label>Garis sel oktaf #<input type="number" id="gcell" value="0" min="0" max="6" style="width:50px"></label>
-        <label>Perintah air laut<input type="checkbox" id="wat" checked></label><small>3D selalu skala asli 1:1 (1 blok
-          = 1 satuan).</small>
+        <label>Garis sel oktaf ke-<input type="number" id="gcell" value="0" min="0" max="6"
+            style="width:50px"></label>
+        <small>3D selalu berskala asli 1:1 (1 blok = 1 unit).</small>
       </div>
     </aside>
     <section class="pn">
-      <div class="tabs" role="tablist"><button data-t="d2" aria-selected="true">Peta 2D</button><button data-t="d3"
-          aria-selected="false">3D</button><button data-t="cm" aria-selected="false">Perintah</button></div>
+      <div class="tabs" role="tablist"><button data-t="d2" aria-selected="true">Terrain 2D</button><button data-t="gv"
+          id="tgv" class="hide" aria-selected="false">Gua 2D</button><button data-t="d3"
+          aria-selected="false">3D</button><button data-t="cm" aria-selected="false">Command</button></div>
       <div id="st"></div>
       <div id="d2" class="cv"><canvas id="c2"></canvas>
         <div id="tip"></div>
       </div>
-      <div id="d3" class="hide"><canvas id="c3"></canvas><small>Seret: putar. Roda atau cubit: zoom.</small></div>
+      <div id="gv" class="hide cv">
+        <div class="key"><span><i style="background:#3b4148"></i>padat</span><span><i
+              style="background:#ffd34d"></i>gua tipis</span><span><i style="background:#c2261b"></i>gua
+            tebal</span><span><i style="background:#3fe0d0"></i>mulut gua (menembus permukaan)</span><span><i
+              style="background:#2f5f8f"></i>bawah air, tanpa gua</span></div>
+        <canvas id="cg"></canvas>
+        <div id="gi" class="key"></div><label>Irisan<input type="range" id="slz" min="0" max="191"
+            aria-label="Posisi irisan"></label><canvas id="cx"></canvas><small>Geser slider atau klik peta
+          untuk memindahkan garis irisan (garis putih).</small>
+      </div>
+      <div id="d3" class="hide">
+        <div class="row" id="o3"><select id="m3" aria-label="Mode 3D">
+            <option value="solid">Terrain padat</option>
+            <option value="xray">Terrain tembus pandang</option>
+            <option value="cave">Gua saja</option>
+          </select><label style="flex:1;margin:0">Potong<input type="range" id="cut" min="1" max="100" value="100"
+              aria-label="Potong tampilan"></label></div><canvas id="c3"></canvas><small>Seret untuk memutar. Scroll atau cubit untuk
+          zoom.</small>
+      </div>
       <div id="cm" class="hide">
         <div class="row"><button id="cp" class="pr">Salin semua</button><span id="cs" style="color:var(--mut)"></span>
-        </div><small>Persiapan: struktur “point” (stand rotasi a=180°, b=90°, c=0°, d=270°), dua stand tag nxs (yaw 0 dan 180), satu stand tag O di
-          0 0 0 (ticking area).</small>
+        </div><small>Persiapan: structure “point” (rotasi stand a=180°, b=90°, c=0°, d=270°), dua stand dengan tag nxs (yaw 0 dan 180), dan satu stand
+          dengan tag O di 0 0 0 (ticking area). Jalankan command berurutan; bagian gua harus jalan dalam satu
+          tick.</small>
         <div id="cl"></div>
       </div>
     </section>
   </main>
   <script>
-    const TPL = ["/structure load point ~~1~", "/execute positioned as @e[type=fishing_hook] positioned as @p in nether positioned ~-1 0~-1 positioned ~23388608~~23388608 positioned ~-23388608~~-23388608 facing -1.0 1048576 -1.0 positioned 0.0 0 0.0 positioned ^^^-{SN} positioned ~-1 0~-1 positioned ~23388608~~23388608 positioned ~-23388608~~-23388608 facing -1.0 {SN} -1.0 positioned 0.5 0 0.5 positioned ^^^-1048576 align xz in overworld run tp @e[tag=point] ~ 0 ~", "/execute as @e[tag=point] at @s positioned ^{H}^^{H} facing 1024 65536 1024 positioned 1.0 1.0 1.0 positioned ^^{n0}^{n1} align xyz positioned ^^-{n0}^-{n1} facing 0.5 0.5 0.5 positioned 1.0 1.0 1.0 positioned ^{n2}^{n3}^{n4} align xyz positioned ^-{n2}^-{n3}^-{n4} facing 0.5 0.5 0.5 positioned 1.0 1.0 1.0 positioned ^{n5}^{n6}^{n7} align xyz positioned ^-{n5}^-{n6}^-{n7} facing 0.5 0.5 0.5 positioned as @s positioned ^^^3 rotated ~180~ positioned ^^^3 run tp @s ~~~~ -45", "/execute positioned as @e[type=fishing_hook] positioned as @p in nether positioned ~-1~~-1 positioned ~23388608~~23388608 positioned ~-23388608~~-23388608 in overworld as @e[name=a,tag=point] positioned ~8 0~4104 facing entity @s feet rotated 180~ positioned ^^^4096 rotated as @e[tag=nxs] positioned ^^^4 rotated as @e[tag=nxs] positioned ^^^2 rotated as @e[tag=nxs] positioned ^^^1 rotated as @e[tag=nxs] positioned ^^^0.5 rotated as @e[tag=nxs] positioned ^4^^ rotated as @e[tag=nxs] positioned ^2^^ rotated as @e[tag=nxs] positioned ^1^^ rotated as @e[tag=nxs] positioned ^0.5^-{Q}^ facing entity @s feet run summon xp_orb ~ 0~~~90", "/execute as @e unless entity @s[type=!xp_orb,tag=!point,type=!fishing_hook] run kill @s"];
+    const TPL = ["/execute if entity @e[type=fishing_hook] unless entity @e[tag=point] run structure load point ~~1~", "/execute positioned as @e[type=fishing_hook] positioned as @p in nether positioned ~-1 0~-1 positioned ~23388608~~23388608 positioned ~-23388608~~-23388608 facing -1.0 1048576 -1.0 positioned 0.0 0 0.0 positioned ^^^-{SN} positioned ~-1 0~-1 positioned ~23388608~~23388608 positioned ~-23388608~~-23388608 facing -1.0 {SN} -1.0 positioned 0.5 0 0.5 positioned ^^^-1048576 align xz in overworld run tp @e[tag=point] ~ 0 ~", "/execute as @e[tag=point] at @s positioned ^{H}^^{H} facing 1024 65536 1024 positioned 1.0 1.0 1.0 positioned ^^{n0}^{n1} align xyz positioned ^^-{n0}^-{n1} facing 0.5 0.5 0.5 positioned 1.0 1.0 1.0 positioned ^{n2}^{n3}^{n4} align xyz positioned ^-{n2}^-{n3}^-{n4} facing 0.5 0.5 0.5 positioned 1.0 1.0 1.0 positioned ^{n5}^{n6}^{n7} align xyz positioned ^-{n5}^-{n6}^-{n7} facing 0.5 0.5 0.5 positioned as @s positioned ^^^3 rotated ~180~ positioned ^^^3 run tp @s ~~~~ -45", "/execute positioned as @e[type=fishing_hook] positioned as @p in nether positioned ~-1~~-1 positioned ~23388608~~23388608 positioned ~-23388608~~-23388608 in overworld as @e[name=a,tag=point] positioned ~8 0~4104 facing entity @s feet rotated 180~ positioned ^^^4096 rotated as @e[tag=nxs] positioned ^^^4 rotated as @e[tag=nxs] positioned ^^^2 rotated as @e[tag=nxs] positioned ^^^1 rotated as @e[tag=nxs] positioned ^^^0.5 rotated as @e[tag=nxs] positioned ^4^^ rotated as @e[tag=nxs] positioned ^2^^ rotated as @e[tag=nxs] positioned ^1^^ rotated as @e[tag=nxs] positioned ^0.5^-{Q}^ facing entity @s feet run summon xp_orb ~ 0~~~90", "/execute as @e unless entity @s[type=!xp_orb,tag=!point,type=!fishing_hook] run kill @s"];
     const $ = id => document.getElementById(id), f = Math.fround, DG = Math.PI / 180, G2 = (3 - Math.sqrt(3)) / 6, LAM = 1 / Math.sqrt(3);
     /* ---------- hash (port float32 dari perintah [3]) ---------- */
     function theta(cx, cz, seed) {
@@ -396,10 +509,54 @@
     function setPre(k) {$('oct').innerHTML = ''; PRE[k].forEach(([c, A, s, m]) => row({cell: c, A, s, m})); upd()}
     function octs() {return [...$('oct').children].map(t => ({on: t.querySelector('.on').checked, cell: +t.querySelector('.cell').value, A: +t.querySelector('.amp').value, m: t.querySelector('.mir').checked, s: +t.querySelector('.sd').value}))}
     /* ---------- model ---------- */
-    let H, n, stats, OC;
+    let H, n, stats, OC, RAW, CAVE = null, sliceZ = null;
+    /* ---------- gua: value noise komunitas (dua lintasan) ---------- */
+    const WT = [0.98994, 0.97739, 0.9501, 0.90591, 0.84338, 0.7624, 0.66508, 0.55629, 0.44298, 0.33337, 0.23461, 0.15199, 0.08783, 0.04232, 0.01414, 0.00108];
+    const wc = u => {u = Math.min(15, Math.max(0, u)); const i = Math.floor(u); return i >= 15 ? WT[15] : WT[i] + (WT[i + 1] - WT[i]) * (u - i)};
+    function cornerValue(cx, cz, K, seed) {
+      let P = [f(cx), 0, f(cz)], ry = 0, rx = 0;
+      const face = (x, y, z) => {const dx = x - P[0], dy = y - P[1], dz = z - P[2], h = Math.hypot(dx, dz); ry = f(h < 1e-12 ? -90 : Math.atan2(dz, dx) / DG - 90); rx = f(-Math.atan2(dy, h) / DG)};
+      const set = (x, y, z) => {P = [f(x), f(y), f(z)]};
+      const loc = (l, u, w) => {const a = ry * DG, b = rx * DG, L = [Math.cos(a), 0, Math.sin(a)], U = [-Math.sin(b) * Math.sin(a), Math.cos(b), Math.sin(b) * Math.cos(a)], F = [-Math.cos(b) * Math.sin(a), -Math.sin(b), Math.cos(b) * Math.cos(a)]; P = P.map((v, i) => f(v + l * L[i] + u * U[i] + w * F[i]))};
+      const alg = () => {P = P.map(v => f(Math.floor(v)))};
+      const n = [40009, 40277, 40231, 10331, 10111, 10091, 40087, 10343].map(v => v + seed);
+      face(1024, 65536, 1024); set(1, 1, 1); loc(0, n[0], n[1]); alg(); loc(0, -n[0], -n[1]); face(.5, .5, .5);
+      set(1, 1, 1); loc(n[2], n[3], n[4]); alg(); loc(-n[2], -n[3], -n[4]); face(.5, .5, .5);
+      set(1, 1, 1); loc(n[5], n[6], n[7]); alg(); loc(-n[5], -n[6], -n[7]); face(.5, .5, .5);
+      P = [f(cx), 0, f(cz)]; loc(0, 0, K); ry = f(ry + 180); loc(0, 0, K); return P[1]
+    }
+    function valueField(K, seed, s) {
+      const S = 16 * s, m = new Map(), cv = (x, z) => {const k = x + ',' + z; let v = m.get(k); if (v === undefined) m.set(k, v = cornerValue(x, z, K, seed)); return v};
+      return (x, z) => {
+        const ci = Math.floor(x / S), cj = Math.floor(z / S), ux = (x - S * ci + .5) / s - .5, uz = (z - S * cj + .5) / s - .5, X = S * ci, Z = S * cj;
+        return cv(X, Z) * wc(uz) * wc(ux) + cv(X, Z + S) * wc(15 - uz) * wc(ux) + cv(X + S, Z + S) * wc(15 - uz) * wc(15 - ux) + cv(X + S, Z) * wc(uz) * wc(15 - ux)
+      }
+    }
+    /* parameter gua yang juga dipakai pembangun perintah */
+    function cavePar() {
+      const ka = Math.min(8, Math.max(1, +$('ka').value || 4)), kb = Math.min(8, Math.max(1, +$('kb').value || 4)), gap = +$('cgap').value;
+      const fc = Math.max(-59 + 2 * kb + 3, Math.min(250, Math.round(+$('cy').value))), cc = Math.max(-59 + 2 * ka + 3, fc + gap);
+      return {
+        ka, kb, fc, cc, s: +$('cs2').value, sa: Math.round(+$('sa').value) || 0, sb: Math.round(+$('sb').value) || 0, R: Math.min(10, Math.max(2, Math.round(+$('lid').value) || 3)),
+        B: Math.max(-59, Math.floor(Math.min(cc - 2 * ka, fc - 2 * kb)) - 2), top: Math.ceil(cc + 2 * ka) + 2
+      }
+    }
+    function computeCave() {
+      if (!$('cave').checked) {CAVE = null; return }
+      const p = cavePar(), ox = +$('ox').value * 16, oz = +$('oz').value * 16, sea = +$('sea').value, base = +$('base').value, water = $('wat').checked;
+      const A = valueField(p.ka, p.sa, p.s), B = valueField(p.kb, p.sb, p.s), lo = new Int16Array(n * n), hi = new Int16Array(n * n), th = new Uint8Array(n * n), lid = new Uint8Array(n * n);
+      let cols = 0, air = 0, mx = 0, open = 0;
+      for (let z = 0; z < n; z++)for (let x = 0; x < n; x++) {
+        const k = z * n + x, top = H[k], ceil = Math.floor(A(ox + x, oz + z) + p.cc), floor = Math.floor(B(ox + x, oz + z) + p.fc);
+        lid[k] = water && RAW[k] <= sea - base + p.R ? 1 : 0;
+        const a = Math.max(floor + 1, p.B), b = Math.min(ceil, lid[k] ? top - p.R - 1 : top);
+        if (b >= a) {lo[k] = a; hi[k] = b; const t = b - a + 1; th[k] = t; cols++; air += t; if (t > mx) mx = t; if (b === top) open++}
+      }
+      CAVE = {p, lo, hi, th, lid, cols, air, mx, open}
+    }
     function compute() {
       const N = +$('nch').value; n = N * 16; const ox = +$('ox').value * 16, oz = +$('oz').value * 16, base = +$('base').value, gs = +$('seed').value;
-      H = new Float32Array(n * n).fill(base); OC = octs().filter(o => o.on);
+      H = new Float32Array(n * n); RAW = new Float64Array(n * n); OC = octs().filter(o => o.on);
       for (const o of OC) {
         const c = o.cell, i0 = Math.floor(ox / c) - 1, j0 = Math.floor(oz / c) - 1, w = Math.floor((ox + n) / c) - i0 + 3, h = Math.floor((oz + n) / c) - j0 + 3, gx = new Float32Array(w * h), gz = new Float32Array(w * h);
         for (let j = 0; j < h; j++)for (let i = 0; i < w; i++) {const t = theta((i + i0) * c, (j + j0) * c, gs + o.s) * DG; gx[j * w + i] = -Math.sin(t); gz[j * w + i] = Math.cos(t)}
@@ -410,12 +567,14 @@
             if (!o.m) {const q = (a + b) * G2; dx = a - q; dz = b - q} else {const q = (a - b) * G2; dx = a - q; dz = b + q}
             const t = 1 - 2 * (dx * dx + dz * dz); if (t > 0) {const k = (j + dj - j0) * w + (i + di - i0), t2 = t * t; s += t2 * t2 * (gx[k] * dx + gz[k] * dz)}
           }
-          H[z * n + x] += o.A * s
+          RAW[z * n + x] += o.A * s
         }
       }
-      let mn = 1e9, mx = -1e9, sm = 0, sq = 0; for (let k = 0; k < H.length; k++) {const v = Math.floor(H[k]); H[k] = v; if (v < mn) mn = v; if (v > mx) mx = v; sm += v; sq += v * v}
+      let mn = 1e9, mx = -1e9, sm = 0, sq = 0; for (let k = 0; k < H.length; k++) {RAW[k] = f(RAW[k]); const v = Math.floor(RAW[k] + base); H[k] = v; if (v < mn) mn = v; if (v > mx) mx = v; sm += v; sq += v * v}
       const mean = sm / H.length; stats = {mn, mx, sd: Math.sqrt(sq / H.length - mean * mean)};
-      $('st').textContent = `${N}×${N} chunk (${n}×${n} blok) · tinggi ${mn}…${mx} · simpangan baku ${stats.sd.toFixed(2)} · ${OC.length} oktaf`
+      $('st').textContent = `${N}×${N} chunk (${n}×${n} blok) · tinggi ${mn}…${mx} · simpangan baku ${stats.sd.toFixed(2)} · ${OC.length} oktaf`;
+      computeCave(); if (CAVE) $('st').textContent += ` · gua: ${(100 * CAVE.cols / (n * n)).toFixed(1)}% kolom, tebal maks ${CAVE.mx}, ${CAVE.air} blok udara, ${CAVE.open} kolom mulut gua`;
+      if (sliceZ === null || sliceZ >= n) sliceZ = n >> 1
     }
     /* ---------- warna & 2D ---------- */
     function col(h, sea) {
@@ -433,6 +592,31 @@
     }
     $('c2').onmousemove = e => {const r = e.target.getBoundingClientRect(), x = Math.floor((e.clientX - r.left) / r.width * n), z = Math.floor((e.clientY - r.top) / r.height * n); if (x < 0 || z < 0 || x >= n || z >= n) return; const t = $('tip'); t.style.display = 'block'; t.style.left = (e.clientX - r.left + 12) + 'px'; t.style.top = (e.clientY - r.top + 12) + 'px'; t.textContent = `x ${+$('ox').value * 16 + x}, z ${+$('oz').value * 16 + z}, y ${H[z * n + x]}`};
     $('c2').onmouseleave = () => $('tip').style.display = 'none';
+    /* ---------- 2D gua & irisan ---------- */
+    function dg() {
+      if (!CAVE) return; const S = Math.max(1, Math.floor(760 / n)), sea = +$('sea').value, water = $('wat').checked, off = document.createElement('canvas'); off.width = off.height = n; const c = off.getContext('2d'), im = c.createImageData(n, n);
+      for (let k = 0; k < n * n; k++) {
+        const t = CAVE.th[k]; let v;
+        if (t) {if (CAVE.hi[k] === H[k]) v = [63, 224, 208]; else {const u = Math.min(1, (t - 1) / 11); v = u < .5 ? [255 - 30 * u, 211 - 180 * u, 77 - 90 * u] : [240 - 92 * (u - .5), 121 - 166 * (u - .5), 32 - 10 * (u - .5)]} }
+        else v = water && H[k] < sea ? [47, 95, 143] : [59, 65, 72];
+        im.data.set([v[0], v[1], v[2], 255], k * 4)
+      }
+      c.putImageData(im, 0, 0); const cv = $('cg'); cv.width = cv.height = n * S; const g = cv.getContext('2d'); g.imageSmoothingEnabled = false; g.drawImage(off, 0, 0, n * S, n * S);
+      if ($('gc').checked) {g.strokeStyle = 'rgba(255,255,255,.16)'; g.beginPath(); for (let a = 0; a < n; a += 16) {g.moveTo(a * S + .5, 0); g.lineTo(a * S + .5, n * S); g.moveTo(0, a * S + .5); g.lineTo(n * S, a * S + .5)} g.stroke()}
+      g.fillStyle = '#fff'; g.fillRect(0, (sliceZ + .5) * S - 1, n * S, 2); $('slz').max = n - 1; $('slz').value = sliceZ; section()
+    }
+    function section() {
+      const z = sliceZ, sea = +$('sea').value, water = $('wat').checked, y0 = CAVE.p.B - 4; let y1 = sea; for (let x = 0; x < n; x++)y1 = Math.max(y1, H[z * n + x]); y1 += 4;
+      const S = Math.max(1, Math.floor(760 / n)), V = Math.max(2, Math.min(S, 6)), cv = $('cx'); cv.width = n * S; cv.height = (y1 - y0) * V; const g = cv.getContext('2d');
+      const bar = (x, a, b, c) => {if (b < a) return; g.fillStyle = c; g.fillRect(x * S, (y1 - b - 1) * V, S, (b - a + 1) * V)};
+      g.fillStyle = '#cfe4f2'; g.fillRect(0, 0, cv.width, cv.height);
+      for (let x = 0; x < n; x++) {const k = z * n + x, t = H[k]; bar(x, y0, t, '#8a6a48'); bar(x, t, t, '#5f9e4f'); if (CAVE.lid[k]) bar(x, Math.max(y0, t - CAVE.p.R), t, '#8d9299'); if (water) bar(x, t + 1, sea, '#2c6fa8'); if (CAVE.th[k]) bar(x, CAVE.lo[k], CAVE.hi[k], '#15110e')}
+      $('gi').textContent = `Irisan di z = ${+$('oz').value * 16 + z} · Y ${y0} (bawah) sampai ${y1} (atas) · cokelat: tanah, hitam: gua, abu-abu: pelindung air, biru: air`
+    }
+    $('slz').oninput = e => {sliceZ = +e.target.value; dg()};
+    const cgPos = e => {const r = $('cg').getBoundingClientRect(); return [Math.floor((e.clientX - r.left) / r.width * n), Math.floor((e.clientY - r.top) / r.height * n)]};
+    $('cg').onclick = e => {const [, z] = cgPos(e); if (z >= 0 && z < n) {sliceZ = z; dg()} };
+    $('cg').onmousemove = e => {const [x, z] = cgPos(e); if (!CAVE || x < 0 || z < 0 || x >= n || z >= n) return; const k = z * n + x; $('cg').title = `x ${+$('ox').value * 16 + x}, z ${+$('oz').value * 16 + z}: ` + (CAVE.th[k] ? `gua Y ${CAVE.lo[k]}..${CAVE.hi[k]}` : 'padat') + `, permukaan Y ${H[k]}`};
     /* ---------- 3D ---------- */
     let R, SC, CAM, MESH, WAT, LH, LD, LN, az = .8, el = .7, dist = 300, ready = false;
     function init3() {
@@ -443,13 +627,51 @@
       cv.onwheel = e => {e.preventDefault(); dist *= e.deltaY > 0 ? 1.1 : .9; draw3()};
       cv.addEventListener('touchmove', e => {if (e.touches.length == 2) {const d = Math.hypot(e.touches[0].clientX - e.touches[1].clientX, e.touches[0].clientY - e.touches[1].clientY); if (pd) dist *= pd / d; pd = d; draw3()} }, {passive: true}); cv.addEventListener('touchend', () => pd = 0); ready = true
     }
+    let CMESH, SEC;
+    function drop(m) {if (m) {SC.remove(m); m.geometry.dispose(); m.material.dispose()} }
+    function geo(P, C) {const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(new Float32Array(P), 3)); g.setAttribute('color', new THREE.BufferAttribute(new Float32Array(C), 3)); g.computeVertexNormals(); return g}
+    function quad(P, C, a, b, c, d, col) {for (const v of [a, b, c, a, c, d]) {P.push(...v); C.push(...col)} }
+    let CZ = 0; /* jumlah baris z yang ditampilkan */
     function build3() {
-      if (!ready) init3(); const sea = +$('sea').value, ex = 1, st = Math.max(1, Math.ceil(n / 256)), m = Math.floor((n - 1) / st) + 1, pos = new Float32Array(m * m * 3), cl = new Float32Array(m * m * 3), idx = [];
-      for (let j = 0; j < m; j++)for (let i = 0; i < m; i++) {const x = i * st, z = j * st, h = H[z * n + x], k = (j * m + i) * 3, c = col(h, sea); pos[k] = x - n / 2; pos[k + 1] = (h - sea) * ex; pos[k + 2] = z - n / 2; cl[k] = c[0] / 255; cl[k + 1] = c[1] / 255; cl[k + 2] = c[2] / 255}
-      for (let j = 0; j < m - 1; j++)for (let i = 0; i < m - 1; i++) {const a = j * m + i; idx.push(a, a + m, a + 1, a + 1, a + m, a + m + 1)}
+      if (!ready) init3(); const sea = +$('sea').value, water = $('wat').checked, st = Math.max(1, Math.ceil(n / 256)), m = Math.floor((n - 1) / st) + 1;
+      const mode = CAVE ? $('m3').value : 'solid'; CZ = Math.max(2, Math.round(n * (+$('cut').value) / 100)); const mz = Math.min(m, Math.floor((CZ - 1) / st) + 1);
+      $('m3').classList.toggle('hide', !CAVE);
+      const pos = new Float32Array(m * mz * 3), cl = new Float32Array(m * mz * 3), idx = [];
+      for (let j = 0; j < mz; j++)for (let i = 0; i < m; i++) {
+        const x = i * st, z = j * st, q = z * n + x, k = (j * m + i) * 3; let h = H[q], c = col(h, sea);
+        if (CAVE && CAVE.th[q] && CAVE.hi[q] === h) {h = CAVE.lo[q] - 1; c = [40, 30, 24]}
+        pos[k] = x - n / 2; pos[k + 1] = h - sea; pos[k + 2] = z - n / 2; cl[k] = c[0] / 255; cl[k + 1] = c[1] / 255; cl[k + 2] = c[2] / 255
+      }
+      for (let j = 0; j < mz - 1; j++)for (let i = 0; i < m - 1; i++) {const a = j * m + i; idx.push(a, a + m, a + 1, a + 1, a + m, a + m + 1)}
       const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(pos, 3)); g.setAttribute('color', new THREE.BufferAttribute(cl, 3)); g.setIndex(idx); g.computeVertexNormals();
-      if (MESH) {SC.remove(MESH); MESH.geometry.dispose()} MESH = new THREE.Mesh(g, new THREE.MeshLambertMaterial({vertexColors: true})); SC.add(MESH);
-      if (WAT) SC.remove(WAT); WAT = new THREE.Mesh(new THREE.PlaneGeometry(n, n), new THREE.MeshBasicMaterial({color: 0x2c6fa8, transparent: true, opacity: .55})); WAT.rotation.x = -Math.PI / 2; WAT.position.y = 0; SC.add(WAT); lines3(sea); dist = Math.max(dist, n * 1.1); draw3()
+      drop(MESH); drop(WAT); drop(CMESH); drop(SEC); WAT = CMESH = SEC = null;
+      const x3 = mode === 'xray'; MESH = new THREE.Mesh(g, new THREE.MeshLambertMaterial({vertexColors: true, side: THREE.DoubleSide, transparent: x3, opacity: x3 ? .28 : 1, depthWrite: !x3})); MESH.visible = mode !== 'cave'; SC.add(MESH);
+      if (water && mode !== 'cave') {WAT = new THREE.Mesh(new THREE.PlaneGeometry(n, CZ), new THREE.MeshBasicMaterial({color: 0x2c6fa8, transparent: true, opacity: x3 ? .18 : .55, side: THREE.DoubleSide, depthWrite: false})); WAT.rotation.x = -Math.PI / 2; WAT.position.set(0, 0, -n / 2 + CZ / 2); SC.add(WAT)}
+      if (CAVE) {
+        const P = [], C = [], {lo, hi, th} = CAVE;
+        for (let z = 0; z < CZ; z++)for (let x = 0; x < n; x++) {
+          const k = z * n + x; if (!th[k]) continue; const a = lo[k], b = hi[k], x0 = x - n / 2 - .5, x1 = x0 + 1, z0 = z - n / 2 - .5, z1 = z0 + 1, ya = a - 1 - sea, yb = b - sea;
+          if (b < H[k]) quad(P, C, [x0, yb, z0], [x1, yb, z0], [x1, yb, z1], [x0, yb, z1], [.62, .34, .12]);
+          quad(P, C, [x0, ya, z0], [x1, ya, z0], [x1, ya, z1], [x0, ya, z1], [.95, .66, .2]);
+          for (const [dx, dz, p, q] of [[-1, 0, [x0, z0], [x0, z1]], [1, 0, [x1, z0], [x1, z1]], [0, -1, [x0, z0], [x1, z0]], [0, 1, [x0, z1], [x1, z1]]]) {
+            const X = x + dx, Z = z + dz, out = X < 0 || Z < 0 || X >= n || Z >= CZ, j = out ? 0 : Z * n + X, roof = out ? b : Math.min(b, H[j]);
+            const face = (u, v) => {if (v >= u) quad(P, C, [p[0], u - 1 - sea, p[1]], [q[0], u - 1 - sea, q[1]], [q[0], v - sea, q[1]], [p[0], v - sea, p[1]], [.85, .45, .14])};
+            if (out || !th[j]) face(a, roof); else {face(a, Math.min(roof, lo[j] - 1)); face(Math.max(a, hi[j] + 1), roof)}
+          }
+        }
+        CMESH = new THREE.Mesh(geo(P, C), new THREE.MeshLambertMaterial({vertexColors: true, side: THREE.DoubleSide})); SC.add(CMESH)
+      }
+      if (CZ < n && mode !== 'cave') {
+        const P = [], C = [], z = CZ - 1, zz = z - n / 2 + .5, bot = (CAVE ? CAVE.p.B : stats.mn) - 6 - sea;
+        const bar = (x, u, v, c) => {if (v > u) quad(P, C, [x - n / 2 - .5, u, zz], [x - n / 2 + .5, u, zz], [x - n / 2 + .5, v, zz], [x - n / 2 - .5, v, zz], c)};
+        for (let x = 0; x < n; x++) {
+          const k = z * n + x, t = H[k]; let segs = [[bot, t - sea]];
+          if (CAVE && CAVE.th[k]) segs = [[bot, CAVE.lo[k] - 1 - sea], [CAVE.hi[k] - sea, t - sea]];
+          for (const [u, v] of segs) bar(x, u, v, [.45, .33, .22]); if (water && t < sea) bar(x, t - sea, 0, [.17, .43, .66])
+        }
+        SEC = new THREE.Mesh(geo(P, C), new THREE.MeshLambertMaterial({vertexColors: true, side: THREE.DoubleSide, transparent: x3, opacity: x3 ? .3 : 1, depthWrite: !x3})); SC.add(SEC)
+      }
+      lines3(sea); if (mode !== 'solid' && LN) LN.visible = false; dist = Math.max(dist, n * 1.1); draw3()
     }
     function lines3(sea) {
       if (LN) {SC.remove(LN); LN.geometry.dispose(); LN = null} const P = [], C = [], o = [+$('ox').value * 16, +$('oz').value * 16];
@@ -457,7 +679,7 @@
         for (let w = Math.ceil(o[0] / step) * step; w < o[0] + n; w += step) {const x = w - o[0]; for (let z = 0; z < n - 1; z++) {P.push(x - n / 2, H[z * n + x] - sea + .3, z - n / 2, x - n / 2, H[(z + 1) * n + x] - sea + .3, z + 1 - n / 2); C.push(...c, ...c)} }
         for (let w = Math.ceil(o[1] / step) * step; w < o[1] + n; w += step) {const z = w - o[1]; for (let x = 0; x < n - 1; x++) {P.push(x - n / 2, H[z * n + x] - sea + .3, z - n / 2, x + 1 - n / 2, H[z * n + x + 1] - sea + .3, z - n / 2); C.push(...c, ...c)} }
       };
-      if ($('gc').checked) seg(16, [0, 0, 0]); const gi = +$('gcell').value; if (gi > 0 && OC[gi - 1]) seg(OC[gi - 1].cell, [1, .2, .2]); if (!P.length) return;
+      if ($('gc').checked && CZ === n) seg(16, [0, 0, 0]); const gi = +$('gcell').value; if (gi > 0 && OC[gi - 1] && CZ === n) seg(OC[gi - 1].cell, [1, .2, .2]); if (!P.length) return;
       const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(new Float32Array(P), 3)); g.setAttribute('color', new THREE.BufferAttribute(new Float32Array(C), 3));
       LN = new THREE.LineSegments(g, new THREE.LineBasicMaterial({vertexColors: true, transparent: true, opacity: .45})); SC.add(LN)
     }
@@ -477,41 +699,69 @@
         L.push([`Sudut ${k} B: g·d × t⁴ → Y orb`, `/execute as @e[type=xp_orb] ${pre(k, o.cell, o.m)} positioned ~ 0 ~ ${RAD} rotated as ${S} positioned ^^^${s1} ${HILL(50, .5)} rotated as ${S} positioned ^^^${-2 * s1} ${HILL(50, -.5)} positioned ~ ~${e} ~ positioned 0 ~ 0 facing ~ 0 ~${LT} rotated ~90 ~90 positioned ^^^${LT} positioned ~ 0 ~ rotated as @s rotated ~ ~90 positioned ^^^${LT} positioned ~ 0 ~ ${ROT(40, -45)} ${SQX(40, 1)} ${SQZ(40, -1)} facing ~ 0 ~${Le} positioned as @s positioned ^^^${Dp} positioned ~ ~ ~${-Dp} run tp @s ~ ~ ~`])
       } return L
     }
+    const HN = [40009, 40277, 40231, 10331, 10111, 10091, 40087, 10343];
+    function caveAcc(N) {return [['a', '0 ~4~', '-4~256 -4', '~45~'], ['b', '0~4~', '-4~256 4', '~-45~'], ['c', '0~4~', '4~256 4', '~45~'], ['d', '0~4~', '4~256 -4', '~-45~']].map(([nm, fa, fb, rot]) => [nm, `/execute positioned 0 2048 0 as @e[type=xp_orb] rotated as @s positioned ^^-2048^ facing ~~4 0 positioned ^^^11.313708 facing ${fa} positioned ^^^11.313708 facing ${fb} positioned 0 0 0 rotated ${rot} positioned ^^^16384 facing ~~-11585.2375 0 positioned ^^^16384 facing ~4096 0~ positioned as @e[type=armor_stand,tag=point,name=${nm}] positioned 0~ 0 positioned ^^2048^ facing ~ 2048~-2048 positioned ^^-2048^ facing 0~256 0 positioned 0 0 0 rotated ~45~ positioned ^^^16384 facing ~~-11585.2375 0 positioned ^^^16384 facing ~8192 0~ positioned as @s positioned ^^^-${N} run tp @s ~${N}~~`])}
+    /* mengembalikan [judul, perintah, kelompok] */
     function cmds() {
-      const L = [], gs = +$('seed').value, base = +$('base').value;
+      const L = [], gs = +$('seed').value, base = +$('base').value, sea = +$('sea').value, water = $('wat').checked, cave = $('cave').checked;
+      let G = '1. Terrain (simplex)'; const add = (t, c) => L.push([t, c, G]);
+      const hashR = (s, seed) => {const r = {SN: 1048576 / s, H: 8 * s, Q: 4096 * s}; HN.forEach((v, j) => r['n' + j] = v + seed); return r};
       OC.forEach((o, i) => {
-        const s = o.cell / 16, r = {SN: 1048576 / s, H: 8 * s, Q: 4096 * s};[40009, 40277, 40231, 10331, 10111, 10091, 40087, 10343].forEach((v, j) => r['n' + j] = v + gs + o.s);
-        if (!i) L.push(['Muat struktur', TPL[0]]); else['a|180', 'b|90', 'c|0', 'd|270'].forEach(q => {const [nm, y] = q.split('|'); L.push([`Kembalikan rotasi stand ${nm}`, `/execute as @e[name=${nm},tag=point] at @s run tp @s ~ ~ ~ ${y} 0`])});
-        L.push([`Snapping sel ${o.cell}`, sub(TPL[1], r)], [`Hash sel ${o.cell}, seed ${gs + o.s}`, sub(TPL[2], r)]); if (!i) L.push(['Sebar 256 orb', sub(TPL[3], r)]);
-        kern(o).forEach(x => L.push([`Oktaf ${i + 1} (sel ${o.cell}${o.m ? ', cermin' : ''}) · ${x[0]}`, x[1]]))
+        const s = o.cell / 16, r = hashR(s, gs + o.s);
+        if (!i) add('Muat structure', TPL[0]); else['a|180', 'b|90', 'c|0', 'd|270'].forEach(q => {const [nm, y] = q.split('|'); add(`Kembalikan rotasi stand ${nm}`, `/execute as @e[name=${nm},tag=point] at @s run tp @s ~ ~ ~ ${y} 0`)});
+        add(`Snap ke sel ${o.cell}`, sub(TPL[1], r)); add(`Hash sel ${o.cell}, seed ${gs + o.s}`, sub(TPL[2], r)); if (!i) add('Sebar 256 orb', sub(TPL[3], r));
+        kern(o).forEach(x => add(`Oktaf ${i + 1} (sel ${o.cell}${o.m ? ', dicerminkan' : ''}) · ${x[0]}`, x[1]))
       });
-      L.push(['Isi kolom', `/execute at @e[type=xp_orb] run fill ~ -59 ~ ~ ~${base} ~ grass replace air`]); if ($('wat').checked) L.push(['Isi air laut sampai Y=' + $('sea').value, `/execute at @e[type=xp_orb] run fill ~ -59 ~ ~ ${+$('sea').value} ~ water replace air`]); L.push(['Bersihkan', TPL[4]]); return L
+      add('Isi kolom terrain', `/execute at @e[type=xp_orb] run fill ~ -59 ~ ~ ~${base} ~ grass replace air`);
+      if (water) {G = '2. Air'; add('Isi air sampai Y=' + sea, `/execute at @e[type=xp_orb] run fill ~ -59 ~ ~ ${sea} ~ water replace air`)}
+      if (cave) {
+        const p = cavePar(), r = {a: hashR(p.s, p.sa), b: hashR(p.s, p.sb)};
+        const orb = '/execute at @e[type=xp_orb] run fill';
+        const swap = () => add('Hapus stand lama', `/kill @e[tag=point]`);
+        if (water) {G = '3. Gua: pelindung air'; add(`Kunci sementara ${p.R + 1} blok teratas di kolom dengan permukaan ≤ Y ${sea + p.R}`, `/execute as @e[type=xp_orb] at @s positioned ~ -1000 ~ if entity @s[r=${1000 + sea - base + p.R}] positioned as @s run fill ~ ~${base - p.R} ~ ~ ~${base} ~ netherite_block replace grass`)}
+        G = '4. Gua (value noise): langit-langit';
+        add('Pindahkan orb terrain ke luar dunia', `/execute as @e[type=xp_orb] at @s run tp @s ~ -1000 ~`); add('Hapus orb terrain', `/execute as @e[type=xp_orb] run kill @s`); swap();
+        add('Muat structure', TPL[0]); add(`Snap ke sel ${16 * p.s}`, sub(TPL[1], r.a)); add(`Hash langit-langit, seed ${p.sa}`, sub(TPL[2], r.a).replace(/\^\^\^3 rotated ~180~ positioned \^\^\^3/, `^^^${p.ka} rotated ~180~ positioned ^^^${p.ka}`));
+        add('Sebar 256 orb gua', sub(TPL[3], r.a)); caveAcc(4096).forEach(x => add('Akumulasi sudut ' + x[0] + ' (langit-langit)', x[1]));
+        add('Tandai calon gua (hanya blok grass)', `${orb} ~ ${p.B} ~ ~ ~${p.cc} ~ barrier replace grass`);
+        G = '5. Gua (value noise): lantai';
+        add('Reset tinggi orb', `/execute as @e[type=xp_orb] at @s run tp @s ~ 0 ~`); swap();
+        add('Muat structure', TPL[0]); add(`Snap ke sel ${16 * p.s}`, sub(TPL[1], r.b)); add(`Hash lantai, seed ${p.sb}`, sub(TPL[2], r.b).replace(/\^\^\^3 rotated ~180~ positioned \^\^\^3/, `^^^${p.kb} rotated ~180~ positioned ^^^${p.kb}`));
+        caveAcc(4096).forEach(x => add('Akumulasi sudut ' + x[0] + ' (lantai)', x[1]));
+        add('Pulihkan tanah di bawah lantai gua', `${orb} ~ ${p.B} ~ ~ ~${p.fc} ~ grass replace barrier`);
+        add('Ubah sisa penanda jadi rongga', `${orb} ~ ${p.B} ~ ~ ${p.top} ~ air replace barrier`);
+        if (water) {G = '6. Gua: lepas pelindung air'; add('Kembalikan lapisan pelindung jadi grass', `${orb} ~ -59 ~ ~ ${sea + p.R} ~ grass replace netherite_block`)}
+      }
+      G = (cave ? (water ? '7' : '6') : water ? '3' : '2') + '. Selesai'; add('Bersih-bersih', TPL[4]); return L
     }
     let TXT = '';
     function dcm() {
-      const L = cmds(), cnt = s => (s.match(/\b(positioned|facing|rotated|if|unless|as|at|in|align)\b/g) || []).length; let tot = 0, mx = 0;
-      $('cl').innerHTML = L.map((x, i) => {const c = cnt(x[1]); tot += c; mx = Math.max(mx, x[1].length); return `<div class=cm><div><span>[${i + 1}] ${x[0]}</span><span>${c} sub · ${x[1].length} kar</span></div><pre></pre></div>`}).join('');
-      [...$('cl').querySelectorAll('pre')].forEach((p, i) => p.textContent = L[i][1]); $('cs').textContent = `${L.length} perintah · ${tot} subperintah · terpanjang ${mx} karakter`; TXT = L.map((x, i) => `# [${i + 1}] ${x[0]}\n${x[1]}`).join('\n\n')
+      let last = ''; const L = cmds(), cnt = s => (s.match(/\b(positioned|facing|rotated|if|unless|as|at|in|align)\b/g) || []).length; let tot = 0, mx = 0;
+      $('cl').innerHTML = L.map((x, i) => {const c = cnt(x[1]); tot += c; mx = Math.max(mx, x[1].length); const hd = x[2] === last ? '' : `<h3>${last = x[2]}</h3>`; return hd + `<div class=cm><div><span>[${i + 1}] ${x[0]}</span><span>${c} sub · ${x[1].length} karakter</span></div><pre></pre></div>`}).join('');
+      [...$('cl').querySelectorAll('pre')].forEach((p, i) => p.textContent = L[i][1]); $('cs').textContent = `${L.length} command · ${tot} subcommand · terpanjang ${mx} karakter`; TXT = L.map((x, i) => `# [${i + 1}] ${x[2]} | ${x[0]}\n${x[1]}`).join('\n\n')
     }
     $('cp').onclick = () => {const ok = () => {$('cp').textContent = 'Tersalin ✓'; setTimeout(() => $('cp').textContent = 'Salin semua', 1500)}; const fb = () => {const t = document.createElement('textarea'); t.value = TXT; document.body.appendChild(t); t.select(); try {document.execCommand('copy'); ok()} catch (e) { } t.remove()}; try {navigator.clipboard.writeText(TXT).then(ok, fb)} catch (e) {fb()} };
 
     /* ---------- kontrol ---------- */
     let tab = 'd2', dirty = true, tm;
-    function show(t) {tab = t;['d2', 'd3', 'cm'].forEach(k => $(k).classList.toggle('hide', k !== t)); document.querySelectorAll('.tabs button').forEach(b => b.setAttribute('aria-selected', b.dataset.t === t)); render()}
-    function render() {if (dirty) {compute(); dirty = false; d3dirty = cmdirty = true} if (tab === 'd2') {d2()} else if (tab === 'd3' && d3dirty) {build3(); d3dirty = false} else if (tab === 'd3') draw3(); else if (tab === 'cm' && cmdirty) {dcm(); cmdirty = false} }
+    function show(t) {tab = t;['d2', 'gv', 'd3', 'cm'].forEach(k => $(k).classList.toggle('hide', k !== t)); document.querySelectorAll('.tabs button').forEach(b => b.setAttribute('aria-selected', b.dataset.t === t)); render()}
+    function render() {if (dirty) {compute(); dirty = false; d3dirty = cmdirty = true} if (tab === 'd2') {d2()} else if (tab === 'gv') {dg()} else if (tab === 'd3' && d3dirty) {build3(); d3dirty = false} else if (tab === 'd3') draw3(); else if (tab === 'cm' && cmdirty) {dcm(); cmdirty = false} }
     let d3dirty = true, cmdirty = true;
-    function upd() {clearTimeout(tm); tm = setTimeout(() => {dirty = true; render()}, 120)}
-    document.querySelectorAll('aside input,aside select').forEach(e => e.addEventListener('input', () => {if (e.id === 'nch') $('nchv').textContent = e.value; if (e.id === 'pr') $('prv').textContent = (+e.value).toFixed(2).replace('.', ','); if (!['pr', 'a32'].includes(e.id)) upd()}));
+    function syncCave() {const on = $('cave').checked; $('cvp').classList.toggle('hide', !on); $('tgv').classList.toggle('hide', !on); if (!on && tab === 'gv') show('d2')}
+    function upd() {syncCave(); clearTimeout(tm); tm = setTimeout(() => {dirty = true; render()}, 120)}
+    document.querySelectorAll('aside input,aside select,#o3 input,#o3 select').forEach(e => e.addEventListener('input', () => {if (e.id === 'nch') $('nchv').textContent = e.value; if (e.id === 'cgap') $('cgapv').textContent = e.value; if (e.id === 'pr') $('prv').textContent = (+e.value).toFixed(2); if (['m3', 'cut'].includes(e.id)) {d3dirty = true; render()} else if (!['pr', 'a32'].includes(e.id)) upd()}));
     $('oct').addEventListener('input', upd); $('oct').addEventListener('change', upd);
     document.querySelectorAll('.tabs button').forEach(b => b.onclick = () => show(b.dataset.t));
     document.querySelectorAll('[data-p]').forEach(b => b.onclick = () => setPre(b.dataset.p));
     $('add').onclick = () => {if ($('oct').children.length < 6) {row({cell: 16, A: 20, s: Math.floor(Math.random() * 900), m: false}); upd()} };
     $('gen').onclick = () => {const r = +$('pr').value, a = +$('a32').value;[...$('oct').children].forEach(t => {const c = +t.querySelector('.cell').value; t.querySelector('.amp').value = +(a * Math.pow(c / 32, Math.log2(1 / r))).toFixed(2)}); upd()};
     $('d3').addEventListener('pointerup', () => { }); addEventListener('resize', () => tab === 'd3' && draw3());
-    const TP = {dataran: [[64, 32, 16], .5, 14, 69, 'Dataran: lahan hampir rata dengan bukit sangat landai. Sekitar 99% di atas laut.'], perbukitan: [[64, 32, 16], .6, 34, 73, 'Perbukitan: bukit sedang dengan beberapa lembah rendah. Sekitar 95% daratan.'], pegunungan: [[128, 64, 32, 16], .72, 70, 86, 'Pegunungan: punggung besar dan puncak tinggi (bisa >130). Ada lembah dan danau, sekitar 92% daratan.'], benua: [[128, 64, 32, 16], .62, 48, 64, 'Benua dan pantai: daratan luas dipisah laut dengan garis pantai berkelok. Sekitar 54% daratan.'], pulau: [[64, 32, 16], .6, 45, 60, 'Pulau-pulau: beberapa pulau sedang di lautan. Sekitar 36% daratan.'], kepulauan: [[64, 32, 16], .62, 60, 53, 'Kepulauan kecil: banyak pulau kecil dan terjal. Sekitar 19% daratan.'], lautan: [[64, 32, 16], .55, 12, 45, 'Lautan dalam: dasar laut bergelombang landai, kira-kira 17 blok di bawah permukaan laut. Tanpa daratan.']};
-    function applyTpl(k) {const t = TP[k]; if (!t) return; $('oct').innerHTML = ''; t[0].forEach((c, i) => row({cell: c, A: +(t[2] * Math.pow(c / 32, Math.log2(1 / t[1]))).toFixed(2), s: i * 101, m: i % 2 === 1})); $('pr').value = t[1]; $('prv').textContent = t[1].toFixed(2).replace('.', ','); $('a32').value = t[2]; $('base').value = t[3]; $('sea').value = 62; $('tpn').textContent = t[4]; upd()}
+    const TP = {dataran: [[64, 32, 16], .5, 14, 69, 'Dataran: tanah hampir rata dengan bukit sangat landai. Sekitar 99% di atas permukaan laut.'], perbukitan: [[64, 32, 16], .6, 34, 73, 'Perbukitan: bukit sedang dengan sedikit lembah rendah. Sekitar 95% daratan.'], pegunungan: [[128, 64, 32, 16], .72, 70, 86, 'Pegunungan: punggungan besar dan puncak tinggi (bisa lebih dari 130). Ada lembah dan danau, sekitar 92% daratan.'], benua: [[128, 64, 32, 16], .62, 48, 64, 'Benua dan pantai: daratan luas yang dipisah laut, garis pantai berkelok. Sekitar 54% daratan.'], pulau: [[64, 32, 16], .6, 45, 60, 'Pulau: beberapa pulau sedang di lautan. Sekitar 36% daratan.'], kepulauan: [[64, 32, 16], .62, 60, 53, 'Kepulauan kecil: banyak pulau kecil yang curam. Sekitar 19% daratan.'], lautan: [[64, 32, 16], .55, 12, 45, 'Laut dalam: dasar laut bergelombang landai sekitar 17 blok di bawah permukaan. Tanpa daratan.']};
+    function applyTpl(k) {const t = TP[k]; if (!t) return; $('oct').innerHTML = ''; t[0].forEach((c, i) => row({cell: c, A: +(t[2] * Math.pow(c / 32, Math.log2(1 / t[1]))).toFixed(2), s: i * 101, m: i % 2 === 1})); $('pr').value = t[1]; $('prv').textContent = t[1].toFixed(2); $('a32').value = t[2]; $('base').value = t[3]; $('sea').value = 62; $('tpn').textContent = t[4]; upd()}
     $('tpl').addEventListener('change', e => applyTpl(e.target.value));
-    setPre(3);
+    function start(d) {if (d && d.o) {for (const [id, v] of Object.entries(d.f)) {const e = $(id); if (!e) continue; if (e.type === 'checkbox') e.checked = v; else e.value = v} $('oct').innerHTML = ''; d.o.forEach(row); $('nchv').textContent = $('nch').value; $('cgapv').textContent = $('cgap').value; $('prv').textContent = (+$('pr').value).toFixed(2); upd()} else setPre(3)}
+    window.claude?.hot?.snapshot(() => ({o: octs(), f: Object.fromEntries([...document.querySelectorAll('aside input[id],aside select[id],#o3 input,#o3 select')].map(e => [e.id, e.type === 'checkbox' ? e.checked : e.value]))}));
+    window.claude?.hot?.ready ? window.claude.hot.ready(start) : start(window.claude?.hot?.data);
   </script>
 </body>
 
